@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:flutter_map_maplibre/flutter_map_maplibre.dart';
+import 'package:flutter_map_maplibre/src/ground_transform.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:maplibre/maplibre.dart';
@@ -401,5 +402,88 @@ void main() {
     final camera = builds.last.$1;
     expect(camera.center, const LatLng(0, 0));
     expect(camera.maxZoom, 18);
+  });
+
+  group('on a map that is not drawn flat', () {
+    const camera = CameraPosition(
+      center: Geographic(lon: 10, lat: 50),
+      zoom: 10,
+      bearing: 30,
+      pitch: 0,
+    );
+
+    Future<List<(fm.MapCamera, fm.MapController)>> pumpDrawn(
+      WidgetTester tester,
+      Offset Function(Offset flat) drawGround,
+    ) async {
+      final builds = await pumpAdapter(tester);
+      platform.lastState!
+        ..drawGround = drawGround
+        ..showCamera(camera);
+      await tester.pump();
+      return builds;
+    }
+
+    testWidgets('draws the layers on ground in perspective', (tester) async {
+      // The ground as a pitched and rolled camera draws it: its top half
+      // narrower, and turned.
+      final perspective = Homography.fromPoints(
+        const [Offset.zero, Offset(800, 0), Offset(800, 600), Offset(0, 600)],
+        const [
+          Offset(250, 120),
+          Offset(600, 160),
+          Offset(780, 580),
+          Offset(20, 540),
+        ],
+      )!;
+      final builds = await pumpDrawn(tester, (o) => perspective.apply(o)!);
+      final (layerCamera, _) = builds.last;
+      final transform = tester
+          .widget<Transform>(
+            find.ancestor(
+              of: find.byType(_Probe),
+              matching: find.byType(Transform),
+            ),
+          )
+          .transform;
+      final flat = camera.toFlutterMapCamera(
+        BoxConstraints.tight(
+          tester.view.physicalSize / tester.view.devicePixelRatio,
+        ),
+      );
+      // The layers are drawn without a bearing, on more ground than the
+      // screen shows unpitched.
+      expect(layerCamera.rotation, 0);
+      expect(layerCamera.nonRotatedSize.width, greaterThan(800));
+      for (final point in [
+        const LatLng(50, 10),
+        const LatLng(50.05, 10.1),
+        const LatLng(49.97, 9.9),
+      ]) {
+        final drawn = MatrixUtils.transformPoint(
+          transform,
+          layerCamera.latLngToScreenOffset(point),
+        );
+        final expected = perspective.apply(flat.latLngToScreenOffset(point))!;
+        expect(drawn.dx, closeTo(expected.dx, 0.01));
+        expect(drawn.dy, closeTo(expected.dy, 0.01));
+      }
+    });
+
+    testWidgets('hides the layers on a curved map', (tester) async {
+      await pumpDrawn(
+        tester,
+        (o) => o + Offset(0, (o.dx - 400) * (o.dx - 400) / 1000),
+      );
+      final offstage = tester.widget<Offstage>(
+        find
+            .ancestor(
+              of: find.byType(_Probe, skipOffstage: false),
+              matching: find.byType(Offstage, skipOffstage: false),
+            )
+            .first,
+      );
+      expect(offstage.offstage, isTrue);
+    });
   });
 }

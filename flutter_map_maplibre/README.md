@@ -129,7 +129,8 @@ parameter, with the same names as `MapLibreMap`: `onClick`, `onDoubleClick`,
 
 The following options of `MapLibreMap` are not configurable because
 `flutter_map` controls the camera: the camera pitch (tilt), the gestures and
-the initial camera.
+the initial camera. The map is drawn flat in Web Mercator, as `flutter_map`
+draws its layers, also when its style asks for a globe or terrain.
 
 #### Keep flutter_map layers on the map while it moves
 
@@ -183,7 +184,6 @@ Widget build(BuildContext context) {
     onMapCreated: (controller) => _controller = controller,
     options: ml.MapOptions(
       initCamera: ml.CameraUpdate.position(zoom: 3),
-      maxPitch: 0, // flutter_map doesn't support camera pitch, disable it here
       style: ml.MapStyle.url('https://tiles.openfreemap.org/styles/liberty'),
     ),
     children: [
@@ -210,9 +210,14 @@ Widget build(BuildContext context) {
 > In this example `MapOptions`, `CameraUpdate` and `MapLibreMap` come from
 > `package:maplibre/maplibre.dart` (imported as `ml` to avoid name clashes).
 
+The layers lie on the ground of a pitched or rolled map, so markers lie flat
+on it too. On a globe or on terrain, which `flutter_map` can't draw, the
+layers hide.
+
 ## Limitations
 
 - `flutter_map` can't tilt the camera. `MapLibreLayer` disables the pitch.
+- `FlutterMapAdapter` layers hide on a globe and on terrain.
 - `MapLibreLayer` works with the default `Epsg3857` coordinate reference
   system of `FlutterMap` only, because MapLibre uses Web Mercator.
 - MapLibre renders vector tiles with native SDKs. Platform support is the same
