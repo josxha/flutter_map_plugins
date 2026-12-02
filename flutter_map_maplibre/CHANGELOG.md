@@ -1,3 +1,11 @@
+## 0.2.0
+
+- Update `maplibre` to `^0.5.0`.
+- `MapLibreLayer` draws the map flat, also when its style asks for a globe or
+  terrain.
+- `FlutterMapAdapter` layers lie on the ground of a pitched or rolled map, and
+  hide on a globe or terrain.
+
 ## 0.1.0
 
 - Update `maplibre` to `^0.4.0`.

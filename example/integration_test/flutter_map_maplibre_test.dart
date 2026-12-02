@@ -210,6 +210,7 @@ void main() {
     Future<void> pumpMap(
       WidgetTester tester, {
       List<Widget> children = const [],
+      double maxPitch = 0,
     }) async {
       builtController = null;
       final created = Completer<ml.MapController>();
@@ -220,13 +221,13 @@ void main() {
           // A new map for each test.
           child: ml.MapLibreMap(
             key: UniqueKey(),
-            options: const ml.MapOptions(
+            options: ml.MapOptions(
               style: _style,
-              initCamera: ml.CameraUpdate.position(
+              initCamera: const ml.CameraUpdate.position(
                 center: ml.Geographic(lon: 16, lat: 48),
                 zoom: 5,
               ),
-              maxPitch: 0,
+              maxPitch: maxPitch,
             ),
             onMapCreated: (controller) {
               if (!created.isCompleted) created.complete(controller);
@@ -313,6 +314,36 @@ void main() {
 
       _expectAligned(samples);
       expect(samples.map((s) => s.$2).toSet().length, greaterThan(10));
+    });
+
+    _testWidgets('flutter_map layers lie on a pitched and rolled map', (
+      tester,
+    ) async {
+      await pumpMap(tester, maxPitch: 60);
+      final mapFinder = find.byType(ml.MapLibreMap);
+      await mapController.moveCamera(
+        const ml.CameraUpdate.position(bearing: 20, pitch: 50, roll: 15),
+      );
+      await _pumpUntil(
+        tester,
+        () => (mapController.camera?.pitch ?? 0) > 49,
+        reason: 'the pitched camera never showed',
+      );
+      await tester.pump();
+      final expected =
+          tester.getTopLeft(mapFinder) +
+          mapController.toScreenLocation(_marker.toPosition());
+      final actual = tester.getCenter(find.byKey(_markerKey));
+      expect((actual - expected).distance, lessThan(1.5));
+
+      // A globe isn't flat, so flutter_map can't draw it.
+      mapController.style!.setProjection(const .literal(.globe));
+      await mapController.moveCamera(const ml.CameraUpdate.position(zoom: 2));
+      await _pumpUntil(
+        tester,
+        () => find.byKey(_markerKey).evaluate().isEmpty,
+        reason: 'the layers never hid on the globe',
+      );
     });
 
     _testWidgets('the flutter_map controller moves the MapLibre camera', (

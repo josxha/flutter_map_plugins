@@ -12,7 +12,9 @@ import 'package:maplibre/maplibre.dart';
 /// The camera of the [MapLibreMap] follows the camera of the surrounding
 /// [fm.FlutterMap], and all gestures are handled by `flutter_map`. Therefore
 /// the camera pitch (tilt), the gesture options and the initial camera of
-/// [MapOptions] are not configurable.
+/// [MapOptions] are not configurable. The map is drawn flat in the Web
+/// Mercator projection of `flutter_map`, without the globe or the terrain
+/// that its style may ask for.
 ///
 /// The MapLibre map renders on its own thread, so on all platforms except web
 /// the map image trails the `flutter_map` camera by a frame or two while it
@@ -195,6 +197,14 @@ class MapLibreLayer extends StatefulWidget {
 }
 
 class _MapLibreLayerState extends State<MapLibreLayer> {
+  /// Keeps the map flat, as `flutter_map` draws its layers.
+  void _onStyleLoaded(StyleController style) {
+    style
+      ..setProjection(const .literal(.mercator))
+      ..setTerrain(null);
+    widget.onStyleLoaded?.call(style);
+  }
+
   @override
   Widget build(BuildContext context) {
     // The map shows the flutter_map camera of this build: on web in the
@@ -213,7 +223,7 @@ class _MapLibreLayerState extends State<MapLibreLayer> {
       layers: widget.layers,
       paused: widget.paused,
       onMapCreated: widget.onMapCreated,
-      onStyleLoaded: widget.onStyleLoaded,
+      onStyleLoaded: _onStyleLoaded,
       onClick: widget.onClick,
       onDoubleClick: widget.onDoubleClick,
       onSecondaryClick: widget.onSecondaryClick,

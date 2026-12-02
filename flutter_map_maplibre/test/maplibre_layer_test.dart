@@ -218,7 +218,15 @@ void main() {
     expect(widget.paused, isTrue);
     expect(find.byKey(childKey), findsOneWidget);
     expect(createdController, same(platform.lastState));
-    expect(widget.onStyleLoaded, isNotNull);
+    final style = _RecordingStyle();
+    ml.StyleController? loadedStyle;
+    await pumpLayer(
+      tester,
+      layer: MapLibreLayer(onStyleLoaded: (style) => loadedStyle = style),
+    );
+    platform.lastState!.widget.onStyleLoaded!(style);
+    expect(style.calls, ['setProjection(mercator)', 'setTerrain(null)']);
+    expect(loadedStyle, same(style));
 
     widget.onClick!(click);
     await widget.onDoubleClick!(doubleClick);
@@ -335,4 +343,20 @@ void main() {
     // controller.
     expect(platform.lastState!.moveCameraCalls, isEmpty);
   });
+}
+
+/// A [ml.StyleController] that records the calls that keep a map flat.
+class _RecordingStyle implements ml.StyleController {
+  final calls = <String>[];
+
+  @override
+  void setProjection(ml.Expression<ml.MapProjection> projection) =>
+      calls.add('setProjection(${projection.toJson()})');
+
+  @override
+  void setTerrain(ml.StyleTerrain? terrain) =>
+      calls.add('setTerrain($terrain)');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
