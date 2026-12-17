@@ -4,9 +4,7 @@ Raster MBTiles `TileProvider`
 for [flutter_map](https://pub.dev/packages/flutter_map).
 
 - Supported raster tiles: `jpg`, `png`, `webp`
-- If you want to use `pbf` vector tiles
-  you can
-  use [vector_map_tiles_mbtiles](https://pub.dev/packages/vector_map_tiles_mbtiles).
+- For `pbf` vector tiles use [flutter_map_maplibre](https://pub.dev/packages/flutter_map_maplibre).
 - Web is not supported because of its lacking SQLite support.
 
 [![Pub Version](https://img.shields.io/pub/v/flutter_map_mbtiles)](https://pub.dev/packages/flutter_map_mbtiles)

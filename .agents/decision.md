@@ -102,3 +102,12 @@ same. Revisit if `maplibre_web` learns to wait for the worker's frame.
 pointing to `flutter_map_maplibre`. After publishing, mark both packages as
 discontinued on pub.dev (with `flutter_map_maplibre` as replacement), which
 cannot be done from the pubspec.
+
+## 2026-12-17: Remove vector_map_tiles_* from the repository
+
+After the deprecation release (`vector_map_tiles_mbtiles` 1.2.3,
+`vector_map_tiles_pmtiles` 1.5.3) both packages, their example pages, CI steps,
+dependabot entries and issue template options were removed. The workspace
+exclusion and the protobuf conflict notes above no longer apply. The released
+versions are published from their tags (`{package}-v{version}`), which keep
+pointing at commits that still contain the packages.
