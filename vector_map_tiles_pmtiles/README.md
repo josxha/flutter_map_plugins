@@ -1,5 +1,9 @@
 # vector_map_tiles_pmtiles
 
+> [!WARNING]
+> **Deprecated:** `vector_map_tiles` is deprecated and no longer maintained, so this package is deprecated as well.
+> Please migrate to [flutter_map_maplibre](https://pub.dev/packages/flutter_map_maplibre). It is based on the first-party [maplibre](https://pub.dev/packages/maplibre) package and supports the features this package provides (PMTiles vector tiles).
+
 A tile provider
 for [vector_map_tiles](https://pub.dev/packages/vector_map_tiles) that adds
 support

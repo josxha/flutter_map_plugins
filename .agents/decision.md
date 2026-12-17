@@ -94,3 +94,11 @@ presents Flutter and GL JS in the same frame. A test deployment confirmed the
 layers then move in sync with the map, so `cloudflare_pages.sh` no longer writes
 a `_headers` file and the `flutter_map_maplibre` README tells apps to do the
 same. Revisit if `maplibre_web` learns to wait for the worker's frame.
+
+## 2026-12-17: Deprecate vector_map_tiles_* packages
+
+`vector_map_tiles` is deprecated, so `vector_map_tiles_mbtiles` (1.2.3) and
+`vector_map_tiles_pmtiles` (1.5.3) get a deprecation notice in their READMEs
+pointing to `flutter_map_maplibre`. After publishing, mark both packages as
+discontinued on pub.dev (with `flutter_map_maplibre` as replacement), which
+cannot be done from the pubspec.
