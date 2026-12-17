@@ -85,10 +85,11 @@ jobs:
             -a coverage/vector_map_tiles_mbtiles.lcov.info \
             -a coverage/vector_map_tiles_pmtiles.lcov.info \
             -o coverage/lcov.info
-          coverde filter \
+          coverde transform \
             --input coverage/lcov.info \
             --output coverage/filtered.lcov.info \
-            --filters \.g\.dart
+            --mode w \
+            --transformations 'skip-by-regex=\.g\.dart'
       - name: Run Codecov
         uses: codecov/codecov-action@v7
         env:
