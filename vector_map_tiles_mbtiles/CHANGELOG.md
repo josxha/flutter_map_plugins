@@ -1,3 +1,7 @@
+## 1.2.3
+
+- Deprecate this package together with `vector_map_tiles`. Migrate to [flutter_map_maplibre](https://pub.dev/packages/flutter_map_maplibre).
+
 ## 1.2.2
 
 - Update lint rules to `very_good_analysis ^11.0.0`

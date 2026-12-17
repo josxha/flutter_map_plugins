@@ -1,5 +1,9 @@
 # vector_map_tiles_mbtiles
 
+> [!WARNING]
+> **Deprecated:** `vector_map_tiles` is deprecated and no longer maintained, so this package is deprecated as well.
+> Please migrate to [flutter_map_maplibre](https://pub.dev/packages/flutter_map_maplibre). It is based on the first-party [maplibre](https://pub.dev/packages/maplibre) package and supports the features this package provides (MBTiles vector tiles).
+
 A TileProvider for flutter_map that adds support for MBTiles.
 
 - Supported vector tile format: `pbf` (sometimes known as `mvt`)
