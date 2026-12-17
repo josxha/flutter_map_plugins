@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:flutter_map/src/map/inherited_model.dart' as fm;
 import 'package:flutter_map_maplibre/flutter_map_maplibre.dart';
 import 'package:flutter_map_maplibre/src/flutter_map_controller.dart';
+import 'package:flutter_map_maplibre/src/ground_transform.dart';
 import 'package:maplibre/maplibre.dart';
 
 /// Wrap a flutter_map layer with a [FlutterMapAdapter] to use it as a layer
@@ -73,13 +74,113 @@ class _FlutterMapAdapterState extends State<FlutterMapAdapter> {
           maxZoom: outerCamera?.maxZoom,
         );
         if (outerController == null) _controller!.updateCamera(fmCamera);
-        return fm.MapInheritedModel(
+        Widget layers(fm.MapCamera camera) => fm.MapInheritedModel(
           options: outerOptions ?? _options,
           controller: fmController,
-          camera: fmCamera,
+          camera: camera,
           child: widget.child,
         );
+
+        return switch (_ground(controller, fmCamera)) {
+          // flutter_map draws the map as MapLibre does.
+          _Flat() => layers(fmCamera),
+          // Not flat Web Mercator, such as a globe or terrain, which
+          // flutter_map can't draw. The layers keep their state.
+          _Curved() => Offstage(child: layers(fmCamera)),
+          _Tilted(:final camera, :final toScreen) => ClipRect(
+            child: OverflowBox(
+              alignment: Alignment.topLeft,
+              minWidth: 0,
+              minHeight: 0,
+              maxWidth: double.infinity,
+              maxHeight: double.infinity,
+              child: Transform(
+                transform: toScreen.toMatrix4(),
+                child: SizedBox.fromSize(
+                  size: camera.nonRotatedSize,
+                  child: layers(camera),
+                ),
+              ),
+            ),
+          ),
+        };
       },
     );
   }
+}
+
+/// How MapLibre draws the ground compared to [camera], the flutter_map camera
+/// of the same center, zoom and bearing.
+_Ground _ground(MapController controller, fm.MapCamera camera) {
+  final size = camera.nonRotatedSize;
+  if (size.isEmpty) return const _Flat();
+  // Four corners of a square around the center of the screen and a point
+  // off its diagonals, in the screen coordinates of flutter_map.
+  final d = size.shortestSide / 4;
+  final center = size.center(Offset.zero);
+  final points = [
+    center + Offset(-d, -d),
+    center + Offset(d, -d),
+    center + Offset(d, d),
+    center + Offset(-d, d),
+    center + Offset(d / 2, d / 3),
+  ];
+  List<Offset> onScreen(fm.MapCamera camera) => controller.toScreenLocations([
+    for (final point in points) camera.screenOffsetToLatLng(point).toPosition(),
+  ]);
+
+  final screen = onScreen(camera);
+  final flat = [
+    for (final (i, point) in points.indexed) (screen[i] - point).distance,
+  ].every((distance) => distance < 0.5);
+  if (flat) return const _Flat();
+
+  // A pitch or roll draws flat ground in perspective: flutter_map draws it
+  // without a bearing, which the perspective turns.
+  final north = camera.withRotation(0);
+  final tilted = onScreen(north);
+  final toScreen = Homography.fromPoints(
+    points.sublist(0, 4),
+    tilted.sublist(0, 4),
+  );
+  final check = toScreen?.apply(points[4]);
+  if (toScreen == null || check == null || (check - tilted[4]).distance > 1) {
+    return const _Curved();
+  }
+  final ground = visibleGround(toScreen, size);
+  return _Tilted(
+    fm.MapCamera(
+      crs: camera.crs,
+      center: north.screenOffsetToLatLng(ground.center),
+      zoom: camera.zoom,
+      rotation: 0,
+      nonRotatedSize: ground.size,
+      minZoom: camera.minZoom,
+      maxZoom: camera.maxZoom,
+    ),
+    toScreen.translated(ground.topLeft),
+  );
+}
+
+sealed class _Ground {
+  const new();
+}
+
+/// As flutter_map draws it.
+final class _Flat extends _Ground {
+  const new();
+}
+
+/// Not a plane, so that flutter_map can't draw it.
+final class _Curved extends _Ground {
+  const new();
+}
+
+/// A tilted or rolled plane: flutter_map draws it with [camera], and
+/// [toScreen] moves that drawing to where MapLibre draws the ground.
+final class _Tilted extends _Ground {
+  const new(this.camera, this.toScreen);
+
+  final fm.MapCamera camera;
+  final Homography toScreen;
 }

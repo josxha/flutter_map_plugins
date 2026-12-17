@@ -2,6 +2,18 @@
 
 Append new decisions at the top. Format: date, decision, reason.
 
+## 2026-12-02: flutter_map_maplibre 0.2.0 follows maplibre 0.5 (mln-rs)
+
+`maplibre` 0.5 draws globes, terrain and camera roll on every platform.
+`flutter_map` draws flat Web Mercator only, so `MapLibreLayer` sets the
+projection to Mercator and removes the terrain on each style load.
+`FlutterMapAdapter` compares where MapLibre and the `flutter_map` camera put
+five points: equal means flat (drawn as before); a perspective transform
+through four of them that also fits the fifth means a pitched or rolled
+plane, which the adapter draws with a larger, unrotated `flutter_map` camera
+and that transform; otherwise (globe, terrain) the layers hide in an
+`Offstage`. The release waits for `maplibre` 0.5.0 on pub.dev.
+
 ## 2026-11-19: flutter_map_maplibre 0.1.0 is stable and depends on maplibre ^0.4.0
 
 `maplibre` 0.4.0 is published as a stable version, so `flutter_map_maplibre`
