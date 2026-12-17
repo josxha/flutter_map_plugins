@@ -20,7 +20,7 @@ class PmTilesImageProvider extends ImageProvider<PmTilesImageProvider> {
 
   @override
   Future<PmTilesImageProvider> obtainKey(ImageConfiguration configuration) {
-    return Future.value(this);
+    return Future.syncValue(this);
   }
 
   @override

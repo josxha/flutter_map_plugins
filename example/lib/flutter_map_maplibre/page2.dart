@@ -13,7 +13,7 @@ class FlutterMapMapLibrePage extends StatefulWidget {
 
 class _FlutterMapMapLibrePageState extends State<FlutterMapMapLibrePage> {
   /// The MapLibreMap controller
-  // ignore: unused_field, use_late_for_private_fields_and_variables
+  // ignore: unused_field
   MapController? _controller;
 
   @override
