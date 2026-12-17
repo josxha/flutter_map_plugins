@@ -7,9 +7,9 @@ class OsmAttributionWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SimpleAttributionWidget(
+    return SimpleAttributionLayer.singleLink(
+      text: 'OpenStreetMap contributors',
       onTap: () => launchUrlString('https://openstreetmap.org/copyright'),
-      source: const Text('OpenStreetMap contributors'),
     );
   }
 }
