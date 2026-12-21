@@ -31,6 +31,15 @@ class MapLibreLayer extends StatefulWidget {
     this.minZoom = 0,
     this.maxZoom = 22,
     this.maxBounds,
+    this.styleTransitionCurve = const Cubic(0.65, 0, 0.35, 1),
+    this.tiles = const TileLoading(),
+    this.maxFrameRate,
+    this.loadColor,
+    this.localIdeographs = true,
+    this.fallbackFonts = const [],
+    this.systemFonts = true,
+    this.textLanguage,
+    this.globalState = const {},
     this.layers = const [],
     this.children = const [],
     this.paused = false,
@@ -87,6 +96,40 @@ class MapLibreLayer extends StatefulWidget {
 
   /// The bounds the camera is restricted to, see [MapOptions.maxBounds].
   final GeoBox? maxBounds;
+
+  /// The progress over time of the style's transitions, see
+  /// [MapOptions.styleTransitionCurve].
+  final Cubic styleTransitionCurve;
+
+  /// Which tiles the map loads and keeps in memory, see [MapOptions.tiles].
+  final TileLoading tiles;
+
+  /// The most frames per second that the map renders, see
+  /// [MapOptions.maxFrameRate].
+  final int? maxFrameRate;
+
+  /// The color that the map shows until it has drawn its first frame, see
+  /// [MapOptions.loadColor].
+  final Color? loadColor;
+
+  /// Whether local fonts draw CJK ideographs, kana and Hangul, see
+  /// [MapOptions.localIdeographs].
+  final bool localIdeographs;
+
+  /// Font files for the text that the style's glyphs can't draw, see
+  /// [MapOptions.fallbackFonts].
+  final List<FontFace> fallbackFonts;
+
+  /// Whether the map draws with the device's fonts what the style's glyphs
+  /// and the [fallbackFonts] don't, see [MapOptions.systemFonts].
+  final bool systemFonts;
+
+  /// The language of the map's labels, see [MapOptions.textLanguage].
+  final Locale? textLanguage;
+
+  /// Values of the style's global state by name, see
+  /// [MapOptions.globalState].
+  final Map<String, Object?> globalState;
 
   /// The [MapLibreMap.layers] list.
   final List<Layer> layers;
@@ -210,6 +253,15 @@ class _MapLibreLayerState extends State<MapLibreLayer> {
         maxPitch: const .fixed(0),
         maxBounds: widget.maxBounds,
         gestures: const MapGestures.none(),
+        styleTransitionCurve: widget.styleTransitionCurve,
+        tiles: widget.tiles,
+        maxFrameRate: widget.maxFrameRate,
+        loadColor: widget.loadColor,
+        localIdeographs: widget.localIdeographs,
+        fallbackFonts: widget.fallbackFonts,
+        systemFonts: widget.systemFonts,
+        textLanguage: widget.textLanguage,
+        globalState: widget.globalState,
       ),
       gestureRecognizers: const {},
       layers: widget.layers,

@@ -8,6 +8,10 @@
 - Breaking: `MapLibreLayer` drops `onContextLost`, `onContextRestored` and
   `onProjectionChanged`, which `maplibre` 0.5 removed, and gains
   `resolveStyleImage`.
+- `MapLibreLayer` passes on the `MapOptions` that make sense under
+  `flutter_map`: `styleTransitionCurve`, `tiles`, `maxFrameRate`, `loadColor`,
+  `localIdeographs`, `fallbackFonts`, `systemFonts`, `textLanguage` and
+  `globalState`.
 
 ## 0.1.0
 

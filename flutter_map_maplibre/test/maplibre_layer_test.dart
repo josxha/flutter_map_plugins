@@ -58,6 +58,51 @@ void main() {
     expect(platform.lastState!.widget.gestureRecognizers, isEmpty);
   });
 
+  testWidgets('uses the defaults of MapOptions', (tester) async {
+    await pumpLayer(tester);
+    final options = platform.lastState!.widget.options;
+    const defaults = ml.MapOptions();
+    expect(options.styleTransitionCurve, defaults.styleTransitionCurve);
+    expect(options.tiles, defaults.tiles);
+    expect(options.maxFrameRate, defaults.maxFrameRate);
+    expect(options.loadColor, defaults.loadColor);
+    expect(options.localIdeographs, defaults.localIdeographs);
+    expect(options.fallbackFonts, defaults.fallbackFonts);
+    expect(options.systemFonts, defaults.systemFonts);
+    expect(options.textLanguage, defaults.textLanguage);
+    expect(options.globalState, defaults.globalState);
+  });
+
+  testWidgets('passes the map options', (tester) async {
+    const curve = Cubic(0.1, 0.2, 0.3, 0.4);
+    const tiles = ml.TileLoading(prefetchZoomDelta: 2);
+    const font = ml.FontFace(url: 'https://example.com/font.ttf');
+    await pumpLayer(
+      tester,
+      layer: const MapLibreLayer(
+        styleTransitionCurve: curve,
+        tiles: tiles,
+        maxFrameRate: 30,
+        loadColor: Color(0xFF000000),
+        localIdeographs: false,
+        fallbackFonts: [font],
+        systemFonts: false,
+        textLanguage: Locale('sr'),
+        globalState: {'units': 'metric'},
+      ),
+    );
+    final options = platform.lastState!.widget.options;
+    expect(options.styleTransitionCurve, curve);
+    expect(options.tiles, tiles);
+    expect(options.maxFrameRate, 30);
+    expect(options.loadColor, const Color(0xFF000000));
+    expect(options.localIdeographs, isFalse);
+    expect(options.fallbackFonts, [font]);
+    expect(options.systemFonts, isFalse);
+    expect(options.textLanguage, const Locale('sr'));
+    expect(options.globalState, const {'units': 'metric'});
+  });
+
   testWidgets('the map shows the flutter_map camera from the start', (
     tester,
   ) async {

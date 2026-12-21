@@ -108,6 +108,7 @@ MapLibreLayer(
 | `minZoom`       | Minimum zoom level of the MapLibre map.                                                      |
 | `maxZoom`       | Maximum zoom level of the MapLibre map.                                                      |
 | `maxBounds`     | Restricts the camera of the MapLibre map to a `GeoBox`.                                      |
+| `styleTransitionCurve`, `tiles`, `maxFrameRate`, `loadColor`, `localIdeographs`, `fallbackFonts`, `systemFonts`, `textLanguage`, `globalState` | The `MapOptions` of the same name: style transitions, tile loading, frame rate, the color before the first frame, fonts, label language and the style's global state. |
 | `layers`        | MapLibre layers that are rendered on top of the style (`MapLibreMap.layers`).                |
 | `children`      | Widgets that are placed on top of the MapLibre map (`MapLibreMap.children`).                 |
 | `paused`        | Pauses the rendering of the map.                                                             |
@@ -124,9 +125,10 @@ parameter, with the same names as `MapLibreMap`: `onClick`, `onDoubleClick`,
 `onRenderFrame`, `onRenderMap`, `onGlyphs`, `onSprite`, `onRenderingChanged`,
 `onResize`, and `resolveStyleImage`.
 
-The following options of `MapLibreMap` are not configurable because
-`flutter_map` controls the camera: the camera pitch (tilt), the gestures and
-the initial camera. The map is drawn flat in Web Mercator, as `flutter_map`
+The other options of `MapLibreMap` are not configurable because
+`flutter_map` controls the camera: the camera limits, padding, pitch (tilt),
+gestures and their momentum, and the initial camera. Terrain options are left
+out because the map is drawn flat. The map is drawn flat in Web Mercator, as `flutter_map`
 draws its layers, also when its style asks for a globe or terrain.
 
 #### Keep flutter_map layers on the map while it moves
