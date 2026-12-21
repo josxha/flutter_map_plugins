@@ -27,7 +27,6 @@ class _FlutterMapMapLibrePageState extends State<FlutterMapMapLibrePage> {
         onMapCreated: (controller) => _controller = controller,
         options: const MapOptions(
           initCamera: CameraUpdate.position(zoom: 3),
-          maxPitch: 0, // flutter_map doesn't support pitch, disable it here
           style: MapStyle.url('https://tiles.openfreemap.org/styles/liberty'),
         ),
         children: [

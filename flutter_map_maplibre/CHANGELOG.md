@@ -5,6 +5,9 @@
   terrain.
 - `FlutterMapAdapter` layers lie on the ground of a pitched or rolled map, and
   hide on a globe or terrain.
+- Breaking: `MapLibreLayer` drops `onContextLost`, `onContextRestored` and
+  `onProjectionChanged`, which `maplibre` 0.5 removed, and gains
+  `resolveStyleImage`.
 
 ## 0.1.0
 

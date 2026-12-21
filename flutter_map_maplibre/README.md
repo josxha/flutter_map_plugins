@@ -3,7 +3,8 @@
 This package offers performant Mapbox Vector Tiles (MVT) support
 for [flutter_map](https://pub.dev/packages/flutter_map)
 powered by [maplibre](https://pub.dev/packages/maplibre), which renders maps
-with the native MapLibre SDKs.
+with [mln-rs](https://github.com/maplibre/mln-rs), the official MapLibre map
+engine written in Rust.
 
 - `MapLibreLayer`: use a `MapLibreMap` as a layer inside of `FlutterMap`.
 - `FlutterMapAdapter`: use `flutter_map` layers (markers, polylines, ...) inside
@@ -28,17 +29,13 @@ with the native MapLibre SDKs.
 ```yaml
 dependencies:
   flutter_map: ^8.0.0
-  flutter_map_maplibre: ^0.1.0
-  maplibre: ^0.4.0
+  flutter_map_maplibre: ^0.2.0
+  maplibre: ^0.5.0
 ```
 
 2. Follow the platform specific
-   [setup steps](https://flutter-maplibre.pages.dev/docs/category/getting-started)
-   for the `maplibre` package:
-
-- [Setup Web](https://flutter-maplibre.pages.dev/docs/getting-started/setup-web)
-- [Setup Android](https://flutter-maplibre.pages.dev/docs/getting-started/setup-android)
-- [Setup iOS](https://flutter-maplibre.pages.dev/docs/getting-started/setup-ios)
+   [setup steps](https://maplibre.org/flutter-maplibre/getting-started/setup/)
+   for the `maplibre` package.
 
 3. Import the packages:
 
@@ -125,7 +122,7 @@ parameter, with the same names as `MapLibreMap`: `onClick`, `onDoubleClick`,
 `onCameraMoveEnd`, `onIdle`, `onError`, `onStyleImageMissing`,
 `onLoadingStarted`, `onLoadingFinished`, `onSourceChanged`, `onTile`,
 `onRenderFrame`, `onRenderMap`, `onGlyphs`, `onSprite`, `onRenderingChanged`,
-`onResize`, `onContextLost`, `onContextRestored`, and `onProjectionChanged`.
+`onResize`, and `resolveStyleImage`.
 
 The following options of `MapLibreMap` are not configurable because
 `flutter_map` controls the camera: the camera pitch (tilt), the gestures and
@@ -220,8 +217,8 @@ layers hide.
 - `FlutterMapAdapter` layers hide on a globe and on terrain.
 - `MapLibreLayer` works with the default `Epsg3857` coordinate reference
   system of `FlutterMap` only, because MapLibre uses Web Mercator.
-- MapLibre renders vector tiles with native SDKs. Platform support is the same
-  as the [maplibre](https://pub.dev/packages/maplibre) package.
+- Platform support is the same as the
+  [maplibre](https://pub.dev/packages/maplibre) package.
 
 ## Additional information
 

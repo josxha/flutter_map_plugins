@@ -227,7 +227,7 @@ void main() {
                 center: ml.Geographic(lon: 16, lat: 48),
                 zoom: 5,
               ),
-              maxPitch: maxPitch,
+              maxPitch: .fixed(maxPitch),
             ),
             onMapCreated: (controller) {
               if (!created.isCompleted) created.complete(controller);

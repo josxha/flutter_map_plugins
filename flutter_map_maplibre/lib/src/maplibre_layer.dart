@@ -51,6 +51,7 @@ class MapLibreLayer extends StatefulWidget {
     this.onIdle,
     this.onError,
     this.onStyleImageMissing,
+    this.resolveStyleImage,
     this.onLoadingStarted,
     this.onLoadingFinished,
     this.onSourceChanged,
@@ -61,9 +62,6 @@ class MapLibreLayer extends StatefulWidget {
     this.onSprite,
     this.onRenderingChanged,
     this.onResize,
-    this.onContextLost,
-    this.onContextRestored,
-    this.onProjectionChanged,
     super.key,
   });
 
@@ -153,6 +151,9 @@ class MapLibreLayer extends StatefulWidget {
   /// The [MapLibreMap.onStyleImageMissing] callback.
   final MapEventCallback<MapEventStyleImageMissing>? onStyleImageMissing;
 
+  /// The [MapLibreMap.resolveStyleImage] callback.
+  final StyleImageResolver? resolveStyleImage;
+
   /// The [MapLibreMap.onLoadingStarted] callback.
   final MapEventCallback<MapEventLoadingStarted>? onLoadingStarted;
 
@@ -183,15 +184,6 @@ class MapLibreLayer extends StatefulWidget {
   /// The [MapLibreMap.onResize] callback.
   final MapEventCallback<MapEventResize>? onResize;
 
-  /// The [MapLibreMap.onContextLost] callback.
-  final MapEventCallback<MapEventContextLost>? onContextLost;
-
-  /// The [MapLibreMap.onContextRestored] callback.
-  final MapEventCallback<MapEventContextRestored>? onContextRestored;
-
-  /// The [MapLibreMap.onProjectionChanged] callback.
-  final MapEventCallback<MapEventProjectionChanged>? onProjectionChanged;
-
   @override
   State<MapLibreLayer> createState() => _MapLibreLayerState();
 }
@@ -215,7 +207,7 @@ class _MapLibreLayerState extends State<MapLibreLayer> {
         style: widget.style,
         minZoom: widget.minZoom,
         maxZoom: widget.maxZoom,
-        maxPitch: 0,
+        maxPitch: const .fixed(0),
         maxBounds: widget.maxBounds,
         gestures: const MapGestures.none(),
       ),
@@ -239,6 +231,7 @@ class _MapLibreLayerState extends State<MapLibreLayer> {
       onIdle: widget.onIdle,
       onError: widget.onError,
       onStyleImageMissing: widget.onStyleImageMissing,
+      resolveStyleImage: widget.resolveStyleImage,
       onLoadingStarted: widget.onLoadingStarted,
       onLoadingFinished: widget.onLoadingFinished,
       onSourceChanged: widget.onSourceChanged,
@@ -249,9 +242,6 @@ class _MapLibreLayerState extends State<MapLibreLayer> {
       onSprite: widget.onSprite,
       onRenderingChanged: widget.onRenderingChanged,
       onResize: widget.onResize,
-      onContextLost: widget.onContextLost,
-      onContextRestored: widget.onContextRestored,
-      onProjectionChanged: widget.onProjectionChanged,
       children: widget.children,
     );
   }

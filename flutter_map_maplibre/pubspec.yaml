@@ -1,5 +1,5 @@
 name: flutter_map_maplibre
-description: "Performant Mapbox Vector Tiles (MVT) support for flutter_map powered by native MapLibre SDKs."
+description: "Performant Mapbox Vector Tiles (MVT) support for flutter_map, powered by maplibre and its Rust map engine."
 version: 0.2.0
 topics: [ flutter-map, map, vector, maplibre, mvt ]
 repository: https://github.com/josxha/flutter_map_plugins
