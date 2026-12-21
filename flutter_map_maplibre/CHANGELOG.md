@@ -3,8 +3,11 @@
 - Update `maplibre` to `^0.5.0`.
 - `MapLibreLayer` draws the map flat, also when its style asks for a globe or
   terrain.
-- `FlutterMapAdapter` layers lie on the ground of a pitched or rolled map, and
-  hide on a globe or terrain.
+- `FlutterMapAdapter` lets MapLibre draw the tile, overlay image, polyline,
+  polygon, circle and marker layers of `flutter_map`, so they follow a pitched
+  map, 3D terrain and a globe. Call `registerTileProviders()` in `main` for a
+  `TileLayer` with a tile provider other than the network. Other layers lie
+  on the ground of a pitched or rolled map, and hide on a globe or terrain.
 - Breaking: `MapLibreLayer` drops `onContextLost`, `onContextRestored` and
   `onProjectionChanged`, which `maplibre` 0.5 removed, and gains
   `resolveStyleImage`.

@@ -26,6 +26,10 @@ class FakeMapLibreMapState extends MapLibreMapState {
   /// All recorded [moveCamera] calls.
   final List<MoveCameraCall> moveCameraCalls = [];
 
+  /// The map has no style.
+  @override
+  StyleController? get style => null;
+
   @override
   void initState() {
     super.initState();

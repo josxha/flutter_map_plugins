@@ -20,9 +20,14 @@ engine written in Rust.
 [![GitHub issues](https://img.shields.io/github/issues/josxha/flutter_map_plugins)](https://github.com/josxha/flutter_map_plugins/issues)
 [![codecov](https://codecov.io/gh/josxha/flutter_map_plugins/graph/badge.svg?token=5045489G7X)](https://codecov.io/gh/josxha/flutter_map_plugins)
 
-| `MapLibreLayer` in `FlutterMap` | `FlutterMapAdapter` in `MapLibreMap` |
+| `MapLibreLayer` in `FlutterMap` | `FlutterMapAdapter` with 3D buildings |
 |---|---|
-| ![A vector map of Vienna in flutter_map with a route, a circle and markers](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/maplibre_layer.jpg) | ![flutter_map layers on the ground of a pitched map of Vienna with 3D buildings](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/flutter_map_adapter.jpg) |
+| ![A vector map of Vienna in flutter_map with the Ringstraße, parks, metro stations and landmarks](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/maplibre_layer.jpg) | ![Broadway, Bryant Park, metro stations and landmarks of Midtown Manhattan on a pitched map with 3D buildings](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/3d_buildings.jpg) |
+| **`FlutterMapAdapter` on 3D terrain** | **`FlutterMapAdapter` on a globe** |
+| ![Satellite tiles of a flutter_map TileLayer, the Pasterze glacier, a hiking trail, huts and summits on 3D terrain around the Großglockner](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/terrain.jpg) | ![The EU member states, their capitals and flights from Frankfurt on a globe](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/globe.jpg) |
+
+The data shown is real: OpenStreetMap data from OpenFreeMap tiles, imagery
+from Mapterhorn and countries and capitals from Natural Earth.
 
 ## Getting started
 
@@ -157,11 +162,13 @@ FlutterMap(
 );
 ```
 
-On web, the layers stay in sync with the map only with the single-threaded
+MapLibre draws tile, overlay image, polyline, polygon and circle layers in
+the map frame itself, so they never lag behind it. On web, markers and other
+widget layers stay in sync with the map only with the single-threaded
 renderer. If you build with `--wasm`, don't serve the app with the
 `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` headers. Those
-headers enable the multi-threaded renderer, which draws the `flutter_map`
-layers a frame or more after the map.
+headers enable the multi-threaded renderer, which draws the widgets a frame
+or more after the map.
 
 > [!NOTE]
 > The zoom levels of MapLibre are one level lower than the zoom levels of
@@ -211,14 +218,42 @@ Widget build(BuildContext context) {
 > In this example `MapOptions`, `CameraUpdate` and `MapLibreMap` come from
 > `package:maplibre/maplibre.dart` (imported as `ml` to avoid name clashes).
 
-The layers lie on the ground of a pitched or rolled map, so markers lie flat
-on it too. On a globe or on terrain, which `flutter_map` can't draw, the
-layers hide.
+MapLibre draws the layers of `flutter_map` itself, so they follow a pitched
+map, 3D terrain and a globe:
+
+| `flutter_map` layer | Drawn by MapLibre as |
+|---|---|
+| `TileLayer` | a raster source and layer |
+| `OverlayImageLayer` | an image source and raster layer for each image |
+| `PolylineLayer` | `PolylineLayer`s, with borders, dashes and widths in meters |
+| `PolygonLayer` | a `PolygonLayer` with holes, and `PolylineLayer`s for the borders |
+| `CircleLayer` | `CircleLayer`s, with borders and radii in meters |
+| `MarkerLayer` | a `WidgetLayer`, whose markers stand upright; a marker sized in meters lies flat |
+
+MapLibre loads the tiles of a `TileLayer` with a URL template itself. A
+`TileLayer` with another tile provider, such as a file, an asset, an MBTiles or
+PMTiles archive or a cache, or with WMS, gets its tiles from that provider.
+Call `registerTileProviders()` once before the first map starts for those:
+
+```dart
+void main() {
+  registerTileProviders();
+  runApp(const MyApp());
+}
+```
+
+Layers that MapLibre can't draw, such as those of other packages, are drawn by
+`flutter_map` on the ground of a pitched or rolled map, and hide on a globe or
+on terrain.
 
 ## Limitations
 
 - `flutter_map` can't tilt the camera. `MapLibreLayer` disables the pitch.
-- `FlutterMapAdapter` layers hide on a globe and on terrain.
+- `FlutterMapAdapter` leaves out what MapLibre doesn't draw: the hit values
+  (`hitNotifier`) of polylines, polygons and circles, gradient colors, polygon
+  labels, `strokeCap` and `strokeJoin` (dotted lines get square dots), and
+  `tileBuilder` and `tileDisplay` of a `TileLayer`. Layers that change on
+  every frame cost more, because MapLibre loads their data again.
 - `MapLibreLayer` works with the default `Epsg3857` coordinate reference
   system of `FlutterMap` only, because MapLibre uses Web Mercator.
 - Platform support is the same as the

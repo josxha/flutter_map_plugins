@@ -57,6 +57,51 @@ void main() {
     return builds;
   }
 
+  testWidgets('MapLibre draws the markers and shapes of flutter_map', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MapLibreMap(
+          children: [
+            FlutterMapAdapter(
+              child: fm.MarkerLayer(
+                markers: [
+                  fm.Marker(
+                    point: const LatLng(1, 2),
+                    child: Container(key: const ValueKey('marker')),
+                  ),
+                ],
+              ),
+            ),
+            FlutterMapAdapter(
+              child: fm.PolylineLayer(
+                polylines: [
+                  fm.Polyline(points: const [LatLng(0, 0), LatLng(1, 1)]),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    platform.lastState!.showCamera(
+      const CameraPosition(
+        center: Geographic(lon: 2, lat: 1),
+        zoom: 5,
+        bearing: 0,
+        pitch: 0,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(WidgetLayer), findsOneWidget);
+    expect(find.byKey(const ValueKey('marker')), findsOneWidget);
+    final child = tester.widget<MapChild>(find.byType(MapChild));
+    expect(child.layers.single, isA<PolylineLayer>());
+  });
+
   testWidgets('draws the layer at the camera of the frame on screen', (
     tester,
   ) async {

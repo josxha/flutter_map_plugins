@@ -1,0 +1,274 @@
+import 'dart:typed_data';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_map/flutter_map.dart' as fm;
+import 'package:flutter_map_maplibre/src/map_layers.dart';
+import 'package:flutter_map_maplibre/src/style_layers.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:maplibre/maplibre.dart';
+
+const _a = LatLng(47.1, 12.7);
+const _b = LatLng(47.2, 12.8);
+const _c = LatLng(47.1, 12.9);
+
+void main() {
+  group('mapLibreLayers', () {
+    test('ignores other layers', () {
+      expect(mapLibreLayers(const SizedBox()), isNull);
+    });
+
+    test('draws polylines with their style and a border below', () {
+      final layers = mapLibreLayers(
+        fm.PolylineLayer(
+          polylines: [
+            fm.Polyline(
+              points: const [_a, _b],
+              color: const Color(0xFFFF0000),
+              strokeWidth: 4,
+              borderColor: const Color(0xFF000000),
+              borderStrokeWidth: 2,
+            ),
+            fm.Polyline(
+              points: const [_b, _c],
+              color: const Color(0x800000FF),
+              strokeWidth: 3,
+              pattern: fm.StrokePattern.dashed(segments: const [6, 3]),
+            ),
+          ],
+        ),
+      )!;
+      expect(layers, hasLength(3));
+      final [border, solid, dashed] = layers.cast<PolylineLayer>();
+      expect(border.list.single.properties, {
+        'color': 'rgba(0, 0, 0, 1.0)',
+        'width': 6.0,
+      });
+      expect(solid.list.single.properties, {
+        'color': 'rgba(255, 0, 0, 1.0)',
+        'width': 4.0,
+      });
+      expect(solid.dashArray, isNull);
+      expect(dashed.list.single.properties['width'], 3.0);
+      expect(dashed.dashArray?.toJson(), [
+        'literal',
+        [2.0, 1.0],
+      ]);
+      expect(
+        dashed.list.single.geometry!.chain.positions.map((p) => (p.y, p.x)),
+        [(_b.latitude, _b.longitude), (_c.latitude, _c.longitude)],
+      );
+    });
+
+    test('draws a width in meters that doubles with each zoom level', () {
+      final [layer] = mapLibreLayers(
+        fm.PolylineLayer(
+          polylines: [
+            fm.Polyline(
+              points: const [_a, _b],
+              strokeWidth: 100,
+              useStrokeWidthInMeter: true,
+            ),
+          ],
+        ),
+      )!.cast<PolylineLayer>();
+      final width = layer.width.toJson()! as List;
+      expect(width.take(3), [
+        'interpolate',
+        ['exponential', 2],
+        ['zoom'],
+      ]);
+    });
+
+    test('draws polygons with holes, fills and borders', () {
+      final layers = mapLibreLayers(
+        fm.PolygonLayer(
+          polygons: [
+            fm.Polygon(
+              points: const [LatLng(0, 0), LatLng(0, 10), LatLng(10, 10)],
+              holePointsList: const [
+                [LatLng(1, 8), LatLng(1, 9), LatLng(2, 9)],
+              ],
+              color: const Color(0xFF00FF00),
+              borderColor: const Color(0xFF000000),
+              borderStrokeWidth: 2,
+            ),
+            fm.Polygon(
+              points: const [LatLng(20, 20), LatLng(20, 30), LatLng(30, 30)],
+              borderColor: const Color(0xFF0000FF),
+              borderStrokeWidth: 1,
+            ),
+          ],
+        ),
+      )!;
+      final [fill, borders] = layers;
+      expect((fill as PolygonLayer).list.single.geometry!.rings, hasLength(2));
+      // Every ring gets a border, the outline of the second polygon too.
+      expect((borders as PolylineLayer).list, hasLength(3));
+      for (final line in borders.list) {
+        final positions = line.geometry!.chain.positions.toList();
+        expect(positions.first, positions.last);
+      }
+    });
+
+    test('draws circles with the border on their edge', () {
+      final [layer] = mapLibreLayers(
+        const fm.CircleLayer(
+          circles: [
+            fm.CircleMarker(
+              point: _a,
+              radius: 10,
+              color: Color(0xFFFFFFFF),
+              borderColor: Color(0xFF000000),
+              borderStrokeWidth: 4,
+            ),
+          ],
+        ),
+      )!.cast<CircleLayer>();
+      expect(layer.list.single.properties, {
+        'color': 'rgba(255, 255, 255, 1.0)',
+        'width': 8.0,
+        'border': 4.0,
+        'borderColor': 'rgba(0, 0, 0, 1.0)',
+      });
+    });
+  });
+
+  group('mapLibreWidgetLayer', () {
+    test('ignores other layers', () {
+      expect(mapLibreWidgetLayer(const SizedBox(), 10), isNull);
+    });
+
+    test('keeps the size, alignment and rotation of the markers', () {
+      final layer = mapLibreWidgetLayer(
+        const fm.MarkerLayer(
+          rotate: true,
+          markers: [
+            fm.Marker(point: _a, width: 20, height: 40, child: SizedBox()),
+            fm.Marker(
+              point: _b,
+              alignment: Alignment.topCenter,
+              rotate: false,
+              child: SizedBox(),
+            ),
+          ],
+        ),
+        10,
+      )!;
+      final [a, b] = layer.markers;
+      expect(a.point, _a.toPositionForTest());
+      expect(a.size, const Size(20, 40));
+      expect(a.alignment, Alignment.center);
+      expect(a.rotate, isFalse);
+      expect(b.alignment, Alignment.topCenter);
+      expect(b.rotate, isTrue);
+      expect(a.flat, isFalse);
+    });
+
+    test('lays a marker sized in meters flat at its size', () {
+      Size sizeAt(double zoom) => mapLibreWidgetLayer(
+        const fm.MarkerLayer(
+          markers: [
+            fm.Marker(
+              point: LatLng(0, 0),
+              width: 100,
+              height: 50,
+              useDimensionsInMeters: BoxConstraints(),
+              child: SizedBox(),
+            ),
+          ],
+        ),
+        zoom,
+      )!.markers.single.size;
+      // 512 pixels span the equator at zoom 0.
+      const pixelsPerMeter = 512 / earthCircumferenceWgs84;
+      expect(sizeAt(0).width, closeTo(100 * pixelsPerMeter, 1e-9));
+      expect(sizeAt(1), sizeAt(0) * 2);
+      expect(
+        mapLibreWidgetLayer(
+          const fm.MarkerLayer(
+            markers: [
+              fm.Marker(
+                point: LatLng(0, 0),
+                useDimensionsInMeters: BoxConstraints(),
+                child: SizedBox(),
+              ),
+            ],
+          ),
+          0,
+        )!.markers.single.flat,
+        isTrue,
+      );
+    });
+  });
+
+  group('styleSourcesOf', () {
+    test('ignores other layers', () {
+      expect(styleSourcesOf(const SizedBox(), 'id'), isEmpty);
+    });
+
+    test('loads the tiles of a URL template in MapLibre', () {
+      final [source] = styleSourcesOf(
+        fm.TileLayer(
+          urlTemplate: 'https://{s}.tiles.example/{z}/{x}/{y}{r}.png?k={key}',
+          subdomains: const ['a', 'b'],
+          additionalOptions: const {'key': 'secret'},
+          maxNativeZoom: 17,
+        ),
+        'tiles',
+      )!;
+      source as RasterSourceTiles;
+      expect(source.id, 'tiles');
+      expect(source.tiles, [
+        'https://a.tiles.example/{z}/{x}/{y}.png?k=secret',
+        'https://b.tiles.example/{z}/{x}/{y}.png?k=secret',
+      ]);
+      expect(source.maxZoom, 17);
+      expect(source.tileSize, 256);
+      expect(source.scheme, TileScheme.xyz);
+    });
+
+    test('serves the tiles of another tile provider from Dart', () {
+      registerTileProviders();
+      final [source] = styleSourcesOf(
+        fm.TileLayer(
+          urlTemplate: 'tiles/{z}/{x}/{y}.png',
+          tileProvider: fm.AssetTileProvider(),
+        ),
+        'assets',
+      )!;
+      source as PluginSource;
+      expect(source.type, 'flutter-map-tiles');
+      expect(source.options['flutterMapTileLayer'], 'assets');
+    });
+
+    test('places overlay images on their corners', () {
+      final [plain, rotated] = styleSourcesOf(
+        fm.OverlayImageLayer(
+          overlayImages: [
+            fm.OverlayImage(
+              bounds: fm.LatLngBounds(const LatLng(0, 0), const LatLng(10, 20)),
+              imageProvider: MemoryImage(Uint8List(0)),
+            ),
+            fm.RotatedOverlayImage(
+              topLeftCorner: const LatLng(10, 0),
+              bottomLeftCorner: const LatLng(0, 0),
+              bottomRightCorner: const LatLng(0, 20),
+              imageProvider: MemoryImage(Uint8List(0)),
+            ),
+          ],
+        ),
+        'images',
+      )!.cast<ImageSource>();
+      expect(plain.id, 'images-0');
+      expect(plain.coordinates.topRight, const Geographic(lon: 20, lat: 10));
+      expect(plain.coordinates.bottomLeft, const Geographic(lon: 0, lat: 0));
+      expect(rotated.coordinates.topRight.lon, closeTo(20, 1e-9));
+      expect(rotated.coordinates.topRight.lat, closeTo(10, 1e-9));
+    });
+  });
+}
+
+extension on LatLng {
+  Geographic toPositionForTest() => Geographic(lon: longitude, lat: latitude);
+}

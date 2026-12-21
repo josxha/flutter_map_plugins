@@ -4,6 +4,8 @@ import 'package:flutter_map/src/map/inherited_model.dart' as fm;
 import 'package:flutter_map_maplibre/flutter_map_maplibre.dart';
 import 'package:flutter_map_maplibre/src/flutter_map_controller.dart';
 import 'package:flutter_map_maplibre/src/ground_transform.dart';
+import 'package:flutter_map_maplibre/src/map_layers.dart';
+import 'package:flutter_map_maplibre/src/style_layers.dart';
 import 'package:maplibre/maplibre.dart';
 
 /// Wrap a flutter_map layer with a [FlutterMapAdapter] to use it as a layer
@@ -14,6 +16,14 @@ import 'package:maplibre/maplibre.dart';
 /// [MapLibreLayer.children] of a [MapLibreLayer]: use it there for
 /// `flutter_map` layers that must not float above the map while the
 /// `FlutterMap` camera moves.
+///
+/// MapLibre draws a [fm.PolylineLayer], [fm.PolygonLayer] or
+/// [fm.CircleLayer] child as its own layers, on the ground of a pitched map,
+/// of terrain and of a globe. A [fm.MarkerLayer] child shows its markers
+/// with a [WidgetLayer], so they stand upright on a pitched map and follow
+/// terrain and a globe, unless a marker is sized in meters. Other layers lie
+/// on the ground of a pitched or rolled map and hide on a globe or terrain,
+/// which `flutter_map` can't draw.
 ///
 /// Inside a [MapLibreMap], [fm.MapController.of] returns a controller that
 /// moves the MapLibre camera. Inside a [MapLibreLayer], it returns the
@@ -74,12 +84,25 @@ class _FlutterMapAdapterState extends State<FlutterMapAdapter> {
           maxZoom: outerCamera?.maxZoom,
         );
         if (outerController == null) _controller!.updateCamera(fmCamera);
-        Widget layers(fm.MapCamera camera) => fm.MapInheritedModel(
-          options: outerOptions ?? _options,
-          controller: fmController,
-          camera: camera,
-          child: widget.child,
-        );
+        Widget layers(fm.MapCamera camera, [Widget? child]) =>
+            fm.MapInheritedModel(
+              options: outerOptions ?? _options,
+              controller: fmController,
+              camera: camera,
+              child: child ?? widget.child,
+            );
+
+        // MapLibre draws these layers itself, on every kind of ground.
+        if (mapLibreWidgetLayer(widget.child, camera.zoom)
+            case final markers?) {
+          return layers(fmCamera, markers);
+        }
+        if (mapLibreLayers(widget.child) case final mapLayers?) {
+          return MapChild(layers: mapLayers);
+        }
+        if (isStyleLayer(widget.child)) {
+          return MapLibreStyleLayers(widget.child);
+        }
 
         return switch (_ground(controller, fmCamera)) {
           // flutter_map draws the map as MapLibre does.
