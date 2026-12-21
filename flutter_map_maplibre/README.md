@@ -126,10 +126,10 @@ parameter, with the same names as `MapLibreMap`: `onClick`, `onDoubleClick`,
 `onResize`, and `resolveStyleImage`.
 
 The other options of `MapLibreMap` are not configurable because
-`flutter_map` controls the camera: the camera limits, padding, pitch (tilt),
-gestures and their momentum, and the initial camera. Terrain options are left
-out because the map is drawn flat. The map is drawn flat in Web Mercator, as `flutter_map`
-draws its layers, also when its style asks for a globe or terrain.
+`flutter_map` controls the camera: the pitch (tilt) and bearing limits, the
+padding, the gestures and their momentum, and the initial camera. The map is
+drawn flat in Web Mercator, as `flutter_map` draws its layers, also when its
+style asks for a globe or terrain, so the terrain options are left out too.
 
 #### Keep flutter_map layers on the map while it moves
 
