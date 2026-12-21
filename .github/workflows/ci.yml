@@ -22,11 +22,6 @@ jobs:
           cache: true
       - name: Get dependencies
         run: flutter pub get
-      - name: Get dependencies of standalone packages
-        run: |
-          for p in vector_map_tiles_mbtiles vector_map_tiles_pmtiles; do
-            (cd $p && flutter pub get)
-          done
       - name: Analyze all projects
         run: dart analyze --fatal-infos --fatal-warnings
       - name: Format all projects
@@ -68,27 +63,18 @@ jobs:
           flutter pub get
           flutter test --no-pub -r expanded --coverage --coverage-path=../coverage/flutter_map_pmtiles.lcov.info
           cd ..
-          cd vector_map_tiles_mbtiles
-          flutter pub get
-          flutter test --no-pub -r expanded --coverage --coverage-path=../coverage/vector_map_tiles_mbtiles.lcov.info
-          cd ..
-          cd vector_map_tiles_pmtiles
-          flutter pub get
-          flutter test --no-pub -r expanded --coverage --coverage-path=../coverage/vector_map_tiles_pmtiles.lcov.info
-          cd ..
           lcov \
             -a coverage/flutter_map_cache.lcov.info \
             -a coverage/flutter_map_compass.lcov.info \
             -a coverage/flutter_map_maplibre.lcov.info \
             -a coverage/flutter_map_mbtiles.lcov.info \
             -a coverage/flutter_map_pmtiles.lcov.info \
-            -a coverage/vector_map_tiles_mbtiles.lcov.info \
-            -a coverage/vector_map_tiles_pmtiles.lcov.info \
             -o coverage/lcov.info
-          coverde filter \
+          coverde transform \
             --input coverage/lcov.info \
             --output coverage/filtered.lcov.info \
-            --filters \.g\.dart
+            --mode w \
+            --transformations 'skip-by-regex=\.g\.dart'
       - name: Run Codecov
         uses: codecov/codecov-action@v7
         env:
@@ -126,14 +112,6 @@ jobs:
           pana --exit-code-threshold 10 --no-dartdoc .
           cd ..
           cd flutter_map_pmtiles
-          flutter pub get
-          pana --exit-code-threshold 10 --no-dartdoc .
-          cd ..
-          cd vector_map_tiles_mbtiles
-          flutter pub get
-          pana --exit-code-threshold 10 --no-dartdoc .
-          cd ..
-          cd vector_map_tiles_pmtiles
           flutter pub get
           pana --exit-code-threshold 10 --no-dartdoc .
           cd ..

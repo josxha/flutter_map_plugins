@@ -26,7 +26,7 @@ class MbTilesImageProvider extends ImageProvider<MbTilesImageProvider> {
 
   @override
   Future<MbTilesImageProvider> obtainKey(ImageConfiguration configuration) {
-    return Future.value(this);
+    return Future.syncValue(this);
   }
 
   @override

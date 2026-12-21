@@ -7,9 +7,6 @@ Monorepo of flutter_map plugins, managed as a Dart pub workspace with melos.
 - `flutter_map_cache`, `flutter_map_compass`, `flutter_map_maplibre`,
   `flutter_map_mbtiles`, `flutter_map_pmtiles`, `example`: members of the
   workspace (see root `pubspec.yaml`).
-- `vector_map_tiles_mbtiles`, `vector_map_tiles_pmtiles`: NOT in the workspace
-  (dependency conflict, see `.agents/decision.md`). Run `flutter pub get`,
-  `flutter analyze` and `flutter test` inside each of them separately.
 
 ## Commands
 
