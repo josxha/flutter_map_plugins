@@ -5,6 +5,11 @@ topics: [ flutter-map, map, vector, maplibre, mvt ]
 repository: https://github.com/josxha/flutter_map_plugins
 issue_tracker: https://github.com/josxha/flutter_map_plugins/issues
 resolution: workspace
+screenshots:
+  - description: MapLibreLayer draws a vector map in flutter_map, with flutter_map layers on top.
+    path: screenshots/maplibre_layer.jpg
+  - description: FlutterMapAdapter puts flutter_map layers on the ground of a pitched MapLibreMap with 3D buildings.
+    path: screenshots/flutter_map_adapter.jpg
 funding:
   - https://paypal.me/joschaeckert
   - https://github.com/sponsors/josxha

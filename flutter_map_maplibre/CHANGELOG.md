@@ -12,6 +12,7 @@
   `flutter_map`: `styleTransitionCurve`, `tiles`, `maxFrameRate`, `loadColor`,
   `localIdeographs`, `fallbackFonts`, `systemFonts`, `textLanguage` and
   `globalState`.
+- New screenshots in the README and on pub.dev.
 
 ## 0.1.0
 

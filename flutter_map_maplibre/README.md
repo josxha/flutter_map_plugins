@@ -20,7 +20,9 @@ engine written in Rust.
 [![GitHub issues](https://img.shields.io/github/issues/josxha/flutter_map_plugins)](https://github.com/josxha/flutter_map_plugins/issues)
 [![codecov](https://codecov.io/gh/josxha/flutter_map_plugins/graph/badge.svg?token=5045489G7X)](https://codecov.io/gh/josxha/flutter_map_plugins)
 
-![Showcase](https://raw.githubusercontent.com/josxha/flutter_map_plugins/1dbc16057899a7aa6ccb57ecc2f9bb1e53c87b0b/showcase.gif)
+| `MapLibreLayer` in `FlutterMap` | `FlutterMapAdapter` in `MapLibreMap` |
+|---|---|
+| ![A vector map of Vienna in flutter_map with a route, a circle and markers](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/maplibre_layer.jpg) | ![flutter_map layers on the ground of a pitched map of Vienna with 3D buildings](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/flutter_map_adapter.jpg) |
 
 ## Getting started
 
