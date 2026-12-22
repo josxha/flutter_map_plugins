@@ -1,6 +1,6 @@
 ## 0.2.0
 
-- Update `maplibre` to `^0.5.0`.
+- Update `maplibre` to `^0.5.0` and `flutter_map` to `^8.4.0`.
 - `MapLibreLayer` draws the map flat, also when its style asks for a globe or
   terrain.
 - `FlutterMapAdapter` lets MapLibre draw the tile, overlay image, polyline,

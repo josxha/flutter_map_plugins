@@ -36,7 +36,7 @@ from Natural Earth.
 
 ```yaml
 dependencies:
-  flutter_map: ^8.0.0
+  flutter_map: ^8.4.0
   flutter_map_maplibre: ^0.2.0
   maplibre: ^0.5.0
 ```
