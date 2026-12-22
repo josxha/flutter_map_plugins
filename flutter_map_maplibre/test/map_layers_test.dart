@@ -132,6 +132,26 @@ void main() {
       ]);
     });
 
+    test('dashes a border narrower than a pixel as long as its line', () {
+      final [border, _] = mapLibreLayers(
+        fm.PolylineLayer(
+          polylines: [
+            fm.Polyline(
+              points: const [_a, _b],
+              strokeWidth: 4,
+              borderStrokeWidth: 1,
+              pattern: fm.StrokePattern.dashed(segments: const [8, 4]),
+            ),
+          ],
+        ),
+      )!.cast<PolylineLayer>();
+      // The border is 0.5 pixels wide on each side of the line.
+      expect(border.dashArray?.toJson(), [
+        'literal',
+        [16.0, 8.0],
+      ]);
+    });
+
     test('draws the border of a line in meters in pixels', () {
       final [border, line] = mapLibreLayers(
         fm.PolylineLayer(

@@ -104,10 +104,11 @@ List<double>? _dashPixels(fm.StrokePattern pattern, double width) {
 }
 
 /// [pixels] in widths of a line [width] pixels wide, as MapLibre takes
-/// dashes.
+/// dashes. A line without width draws nothing, so its dashes stay as they
+/// are.
 List<num>? _inWidths(List<double>? pixels, double width) => switch (pixels) {
-  final pixels? => [for (final pixel in pixels) pixel / max(width, 1)],
-  null => null,
+  final pixels? when width > 0 => [for (final pixel in pixels) pixel / width],
+  _ => pixels,
 };
 
 /// Lines that MapLibre draws with one layer: the units of their widths, and

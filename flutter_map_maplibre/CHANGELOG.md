@@ -7,8 +7,9 @@
   polygon, circle and marker layers of `flutter_map`, so they follow a pitched
   map, 3D terrain and a globe. Call `registerTileProviders()` in `main` for a
   `TileLayer` that MapLibre can't load from its URL template, such as one with
-  another tile provider, WMS or a zoom offset. Other layers lie
-  on the ground of a pitched or rolled map, and hide on a globe or terrain.
+  another tile provider, WMS, a zoom offset, `zoomReverse`, a `fallbackUrl`
+  or headers. Other layers lie on the ground of a pitched or rolled map, and
+  hide on a globe or terrain.
 - Breaking: in a `FlutterMapAdapter`, polylines, polygons and circles no
   longer report taps to their `hitNotifier` and lose gradient colors and
   polygon labels, since MapLibre draws them. Use `MapLibreMap.onClick` or
