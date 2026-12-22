@@ -47,6 +47,24 @@ class _FlutterMapAdapterState extends State<FlutterMapAdapter> {
 
   MapLibreFlutterMapController? _controller;
 
+  /// The child that [_mapLayers] and [_styleLayer] were converted from.
+  Widget? _converted;
+
+  /// The MapLibre layers that draw the child, see [mapLibreLayers].
+  List<Layer>? _mapLayers;
+
+  /// Whether style layers draw the child, see [isStyleLayer].
+  bool _styleLayer = false;
+
+  /// Converts the child once, not for each frame of a moving camera, so
+  /// that the map gets the same features again.
+  void _convert() {
+    if (identical(_converted, widget.child)) return;
+    _converted = widget.child;
+    _mapLayers = mapLibreLayers(widget.child);
+    _styleLayer = _mapLayers == null && isStyleLayer(widget.child);
+  }
+
   @override
   void dispose() {
     _controller?.dispose();
@@ -58,6 +76,11 @@ class _FlutterMapAdapterState extends State<FlutterMapAdapter> {
     final controller = MapController.maybeOf(context);
     final camera = CameraPosition.maybeOf(context);
     if (controller == null || camera == null) return const SizedBox.shrink();
+
+    // MapLibre draws these layers itself, on every kind of ground.
+    _convert();
+    if (_mapLayers case final layers?) return MapChild(layers: layers);
+    if (_styleLayer) return MapLibreStyleLayers(widget.child);
 
     // Inside a MapLibreLayer, the layers keep the controller, options and
     // camera limits of the surrounding FlutterMap.
@@ -92,16 +115,10 @@ class _FlutterMapAdapterState extends State<FlutterMapAdapter> {
               child: child ?? widget.child,
             );
 
-        // MapLibre draws these layers itself, on every kind of ground.
+        // Markers sized in meters depend on the zoom.
         if (mapLibreWidgetLayer(widget.child, camera.zoom)
             case final markers?) {
           return layers(fmCamera, markers);
-        }
-        if (mapLibreLayers(widget.child) case final mapLayers?) {
-          return MapChild(layers: mapLayers);
-        }
-        if (isStyleLayer(widget.child)) {
-          return MapLibreStyleLayers(widget.child);
         }
 
         // One widget structure for every kind of ground, so the layers keep

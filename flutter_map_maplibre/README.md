@@ -225,16 +225,20 @@ map, 3D terrain and a globe:
 | `flutter_map` layer | Drawn by MapLibre as |
 |---|---|
 | `TileLayer` | a raster source and layer |
-| `OverlayImageLayer` | an image source and raster layer for each image |
+| `OverlayImageLayer` | an image source and raster layer for each `OverlayImage` and `RotatedOverlayImage` |
 | `PolylineLayer` | `PolylineLayer`s, with borders, dashes and widths in meters |
 | `PolygonLayer` | a `PolygonLayer` with holes, and `PolylineLayer`s for the borders |
 | `CircleLayer` | `CircleLayer`s, with borders and radii in meters |
 | `MarkerLayer` | a `WidgetLayer`, whose markers stand upright; a marker sized in meters lies flat |
 
-MapLibre loads the tiles of a `TileLayer` with a URL template itself. A
-`TileLayer` with another tile provider, such as a file, an asset, an MBTiles or
-PMTiles archive or a cache, or with WMS, gets its tiles from that provider.
-Call `registerTileProviders()` once before the first map starts for those:
+MapLibre loads the tiles of a `TileLayer` with a URL template and the default
+`NetworkTileProvider` itself. Every other `TileLayer` gets its tiles from its
+tile provider: one with another tile provider, such as a file, an asset, an
+MBTiles or PMTiles archive or a cache, with WMS, a `zoomOffset`, `zoomReverse`,
+a `fallbackUrl`, or a `NetworkTileProvider` with headers other than the user
+agent. MapLibre sends its own user agent, which
+`MapLibreNetwork.requestTransform` can change. Call `registerTileProviders()`
+once before the first map starts for those:
 
 ```dart
 void main() {
@@ -242,6 +246,9 @@ void main() {
   runApp(const MyApp());
 }
 ```
+
+Such tiles cost more, since each is decoded and encoded again unless the
+provider returns a `MemoryImage`.
 
 Layers that MapLibre can't draw, such as those of other packages, are drawn by
 `flutter_map` on the ground of a pitched or rolled map, and hide on a globe or
@@ -253,8 +260,10 @@ on terrain.
 - `FlutterMapAdapter` leaves out what MapLibre doesn't draw: the hit values
   (`hitNotifier`) of polylines, polygons and circles, gradient colors, polygon
   labels, `strokeCap` and `strokeJoin` (dotted lines get square dots), and
-  `tileBuilder` and `tileDisplay` of a `TileLayer`. Layers that change on
-  every frame cost more, because MapLibre loads their data again.
+  `tileBuilder` and `tileDisplay` of a `TileLayer`, and the HTTP client of a
+  `NetworkTileProvider` that MapLibre loads itself. Dashes of a line sized in
+  meters scale with its width. Layers that change on every frame cost more,
+  because MapLibre loads their data again.
 - `MapLibreLayer` works with the default `Epsg3857` coordinate reference
   system of `FlutterMap` only, because MapLibre uses Web Mercator.
 - Platform support is the same as the

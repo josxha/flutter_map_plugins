@@ -55,15 +55,16 @@ WidgetLayer? mapLibreWidgetLayer(Widget layer, double zoom) {
 
 const _color = 'color';
 const _width = 'width';
+const _gap = 'gap';
 
 /// The color of the feature property [_color].
 final Expression<Color> _colorOfFeature = Expression.get(_color)
     .convertToColor();
 
-/// The width in pixels of the feature property [_width]: pixels, or meters
+/// The width in pixels of the feature property [property]: pixels, or meters
 /// on the ground at the zoom of the map if [meters].
-Expression<num> _widthOfFeature({required bool meters}) {
-  final width = Expression.get(_width).asNumber();
+Expression<num> _widthOfFeature(String property, {required bool meters}) {
+  final width = Expression.get(property).asNumber();
   if (!meters) return width;
   // The property holds the pixels at zoom 0, which double with each level.
   return Expression.interpolate(
@@ -81,61 +82,83 @@ String _css(Color color) =>
     'rgba(${(color.r * 255).round()}, ${(color.g * 255).round()}, '
     '${(color.b * 255).round()}, ${color.a})';
 
-Feature<LineString> _line(List<LatLng> points, Color color, double width) =>
-    Feature(
-      geometry: LineString.from([
-        for (final point in points) point.toPosition(),
-      ]),
-      properties: {_color: _css(color), _width: width},
-    );
+Feature<LineString> _line(
+  List<LatLng> points,
+  Color color,
+  double width, [
+  double? gap,
+]) => Feature(
+  geometry: LineString.from([for (final point in points) point.toPosition()]),
+  properties: {_color: _css(color), _width: width, _gap: ?gap},
+);
 
-/// The dashes of [pattern] in line widths, as MapLibre takes them, for a
-/// line [width] pixels wide, or null for a solid line.
-List<num>? _dashes(fm.StrokePattern pattern, double width) {
-  if (pattern.segments case final segments?) {
-    return [for (final segment in segments) segment / max(width, 1)];
+/// The lengths in pixels of the dashes and gaps of [pattern] on a line
+/// [width] pixels wide, or null for a solid line.
+List<double>? _dashPixels(fm.StrokePattern pattern, double width) {
+  if (pattern.segments case final segments?) return segments;
+  if (pattern.spacingFactor case final spacing?) {
+    // flutter_map puts the centers of the dots spacing widths apart.
+    return [width, width * max(spacing - 1, 0)];
   }
-  if (pattern.spacingFactor case final spacing?) return [1, spacing];
   return null;
 }
 
-/// Lines that MapLibre draws with one layer.
-typedef _LineGroup = ({bool meters, List<num>? dashes});
+/// [pixels] in widths of a line [width] pixels wide, as MapLibre takes
+/// dashes.
+List<num>? _inWidths(List<double>? pixels, double width) => switch (pixels) {
+  final pixels? => [for (final pixel in pixels) pixel / max(width, 1)],
+  null => null,
+};
+
+/// Lines that MapLibre draws with one layer: the units of their widths, and
+/// the dashes of the lines and of their borders.
+typedef _LineGroup = ({
+  bool meters,
+  List<num>? dashes,
+  List<num>? borderDashes,
+});
 
 /// Polylines in layers of the same dashes and units, borders below lines.
+///
+/// A layer only takes lines that follow each other, so the lines keep the
+/// order in which `flutter_map` paints them.
 List<Layer> _lineLayers(
   Iterable<(_LineGroup, Feature<LineString> line, Feature<LineString>? border)>
   lines,
 ) {
   final groups =
-      <
-        String,
-        (_LineGroup, List<Feature<LineString>>, List<Feature<LineString>>)
-      >{};
+      <(_LineGroup, List<Feature<LineString>>, List<Feature<LineString>>)>[];
+  String? lastKey;
   for (final (group, line, border) in lines) {
-    final (_, groupLines, borders) = groups.putIfAbsent(
-      '${group.meters} ${group.dashes}',
-      () => (group, [], []),
-    );
+    final key = '${group.meters} ${group.dashes} ${group.borderDashes}';
+    if (key != lastKey) groups.add((group, [], []));
+    lastKey = key;
+    final (_, groupLines, borders) = groups.last;
     groupLines.add(line);
     if (border != null) borders.add(border);
   }
+  Expression<List<num>>? dashArray(List<num>? dashes) => switch (dashes) {
+    final dashes? => Expression.literal(dashes),
+    null => null,
+  };
   return [
-    for (final (group, lines, borders) in groups.values) ...[
+    for (final (group, lines, borders) in groups) ...[
+      // The border runs along both sides of a gap as wide as the line, so
+      // that a translucent line doesn't show the border through it, as in
+      // flutter_map. Its width is in pixels, also on a line in meters.
       if (borders.isNotEmpty)
         PolylineLayer(
           polylines: borders,
           color: _colorOfFeature,
-          width: _widthOfFeature(meters: group.meters),
+          width: _widthOfFeature(_width, meters: false),
+          gapWidth: _widthOfFeature(_gap, meters: group.meters),
+          dashArray: dashArray(group.borderDashes),
         ),
       PolylineLayer(
         polylines: lines,
         color: _colorOfFeature,
-        width: _widthOfFeature(meters: group.meters),
-        dashArray: switch (group.dashes) {
-          final dashes? => Expression.literal(dashes),
-          null => null,
-        },
+        width: _widthOfFeature(_width, meters: group.meters),
+        dashArray: dashArray(group.dashes),
       ),
     ],
   ];
@@ -146,20 +169,25 @@ List<Layer> _polylines(List<fm.Polyline> polylines) => _lineLayers([
     if (polyline.points.length > 1)
       () {
         final meters = polyline.useStrokeWidthInMeter;
-        double width(double w) =>
-            meters ? _pixelsAtZoom0(w, polyline.points.first.latitude) : w;
+        final width = meters
+            ? _pixelsAtZoom0(
+                polyline.strokeWidth,
+                polyline.points.first.latitude,
+              )
+            : polyline.strokeWidth;
+        // flutter_map adds the border in pixels on both sides together.
+        final border = polyline.borderStrokeWidth / 2;
+        final dashes = _dashPixels(polyline.pattern, polyline.strokeWidth);
         return (
           (
             meters: meters,
-            dashes: _dashes(polyline.pattern, polyline.strokeWidth),
+            dashes: _inWidths(dashes, polyline.strokeWidth),
+            // The border has the dashes of the line.
+            borderDashes: border > 0 ? _inWidths(dashes, border) : null,
           ),
-          _line(polyline.points, polyline.color, width(polyline.strokeWidth)),
-          polyline.borderStrokeWidth > 0
-              ? _line(
-                  polyline.points,
-                  polyline.borderColor,
-                  width(polyline.strokeWidth + polyline.borderStrokeWidth),
-                )
+          _line(polyline.points, polyline.color, width),
+          border > 0
+              ? _line(polyline.points, polyline.borderColor, border, width)
               : null,
         );
       }(),
@@ -188,7 +216,11 @@ List<Layer> _polygons(List<fm.Polygon> polygons) {
     if (polygon.borderStrokeWidth > 0) {
       final group = (
         meters: false,
-        dashes: _dashes(polygon.pattern, polygon.borderStrokeWidth),
+        dashes: _inWidths(
+          _dashPixels(polygon.pattern, polygon.borderStrokeWidth),
+          polygon.borderStrokeWidth,
+        ),
+        borderDashes: null,
       );
       for (final ring
           in polygon.disableHolesBorder ? [polygon.points] : rings) {
@@ -222,11 +254,12 @@ List<Layer> _circles(List<fm.CircleMarker> circles) {
   final pixels = <Feature<Point>>[];
   final meters = <Feature<Point>>[];
   for (final circle in circles) {
-    // flutter_map strokes the border on the edge, MapLibre outside of it.
-    final border = circle.borderStrokeWidth;
+    // flutter_map draws the border half outside of the disk, on top of it
+    // or below it; MapLibre draws it outside of the disk.
+    final border = circle.borderStrokeWidth / 2;
     final radius = circle.useRadiusInMeter
         ? _pixelsAtZoom0(circle.radius, circle.point.latitude)
-        : max(circle.radius - border / 2, 0);
+        : circle.radius;
     (circle.useRadiusInMeter ? meters : pixels).add(
       Feature(
         geometry: Point(circle.point.toPosition()),
@@ -245,7 +278,7 @@ List<Layer> _circles(List<fm.CircleMarker> circles) {
         CircleLayer(
           points: features,
           color: _colorOfFeature,
-          radius: _widthOfFeature(meters: inMeters),
+          radius: _widthOfFeature(_width, meters: inMeters),
           strokeWidth: Expression.get('border').asNumber(),
           strokeColor: Expression.get('borderColor').convertToColor(),
         ),

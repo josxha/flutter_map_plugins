@@ -2,6 +2,21 @@
 
 Append new decisions at the top. Format: date, decision, reason.
 
+## 2026-12-22: FlutterMapAdapter lets MapLibre draw the flutter_map layers
+
+The user asked that `flutter_map` layers follow a pitched map, 3D terrain and
+a globe, and didn't want a hybrid that switches projections. So
+`FlutterMapAdapter` converts every built-in `flutter_map` layer to MapLibre:
+`TileLayer` becomes a raster source (MapLibre loads a URL template of the
+default `NetworkTileProvider` itself; other providers, WMS and zoom offsets go
+through a Dart source type that `registerTileProviders()` adds once, because
+MapLibre registers source types per process), `OverlayImageLayer` becomes
+image sources, polylines, polygons and circles become `maplibre` annotation
+layers, and `MarkerLayer` becomes a `WidgetLayer`. Only layers it can't
+convert, such as those of other packages, keep the perspective transform of
+2026-12-02. What MapLibre doesn't draw (hit notifiers, gradients, polygon
+labels, stroke caps and joins) is a documented, breaking limitation.
+
 ## 2026-12-02: flutter_map_maplibre 0.2.0 follows maplibre 0.5 (mln-rs)
 
 `maplibre` 0.5 draws globes, terrain and camera roll on every platform.

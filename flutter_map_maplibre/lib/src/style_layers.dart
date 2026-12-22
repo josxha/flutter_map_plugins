@@ -81,9 +81,19 @@ Future<Uint8List?> _encoded(ImageProvider image) async {
 /// A source and the style layer that draws it.
 @immutable
 class _StyleLayer {
-  const new(this.source, this.opacity, this.minZoom, this.maxZoom);
+  const new(
+    this.source,
+    this.opacity,
+    this.minZoom,
+    this.maxZoom, [
+    this.tiles,
+  ]);
 
   final Source source;
+
+  /// The tile layer whose provider serves the tiles of [source], if MapLibre
+  /// can't load them itself.
+  final fm.TileLayer? tiles;
   final double opacity;
   final double minZoom;
   final double maxZoom;
@@ -120,6 +130,14 @@ List<_StyleLayer>? _styleLayers(Widget layer, String id) => switch (layer) {
   _ => null,
 };
 
+/// Whether MapLibre loads the tiles of [provider] as [provider] does: a
+/// [fm.NetworkTileProvider] with no headers but the user agent, which
+/// MapLibre sends itself, and no fallback URL.
+bool _loadsLikeMapLibre(fm.TileProvider provider, fm.TileLayer layer) =>
+    provider.runtimeType == fm.NetworkTileProvider &&
+    provider.headers.keys.every((name) => name.toLowerCase() == 'user-agent') &&
+    layer.fallbackUrl == null;
+
 _StyleLayer _tiles(fm.TileLayer layer, String id) {
   // MapLibre zoom levels are one lower, its tiles are 512 pixels wide,
   // and its layers end at zoom 24.
@@ -133,7 +151,7 @@ _StyleLayer _tiles(fm.TileLayer layer, String id) {
   final provider = layer.tileProvider;
   final Source source;
   if (template != null &&
-      provider.runtimeType == fm.NetworkTileProvider &&
+      _loadsLikeMapLibre(provider, layer) &&
       layer.wmsOptions == null &&
       layer.zoomOffset == 0 &&
       !layer.zoomReverse) {
@@ -176,7 +194,6 @@ _StyleLayer _tiles(fm.TileLayer layer, String id) {
         ),
       );
     }
-    _tileLayers[id] = layer;
     source = PluginSource(
       id: id,
       type: _tileSourceType,
@@ -189,7 +206,13 @@ _StyleLayer _tiles(fm.TileLayer layer, String id) {
       },
     );
   }
-  return _StyleLayer(source, 1, minZoom, maxZoom);
+  return _StyleLayer(
+    source,
+    1,
+    minZoom,
+    maxZoom,
+    source is PluginSource ? layer : null,
+  );
 }
 
 /// The corners of [image] on the map.
@@ -229,8 +252,13 @@ LngLatQuad _corners(fm.BaseOverlayImage image) {
 
 /// Whether MapLibre can draw [layer] as style layers, see
 /// [MapLibreStyleLayers].
-bool isStyleLayer(Widget layer) =>
-    layer is fm.TileLayer || layer is fm.OverlayImageLayer;
+bool isStyleLayer(Widget layer) => switch (layer) {
+  fm.TileLayer() => true,
+  fm.OverlayImageLayer(:final overlayImages) => overlayImages.every(
+    (image) => image is fm.OverlayImage || image is fm.RotatedOverlayImage,
+  ),
+  _ => false,
+};
 
 /// Draws a [fm.TileLayer] or [fm.OverlayImageLayer] with style layers of
 /// the map: it adds them to every style that the map loads and removes them
@@ -255,16 +283,24 @@ class _MapLibreStyleLayersState extends State<MapLibreStyleLayers> {
   List<_StyleLayer> _layers = const [];
   Widget? _shown;
 
+  /// The last change of the style layers, which the next one waits for.
+  Future<void> _changes = Future.value();
+
   @override
   void dispose() {
     _apply(null, const []);
+    // flutter_map disposes the tile provider of a tile layer that leaves
+    // the tree.
+    if (widget.layer case final fm.TileLayer layer) {
+      unawaited(_changes.then((_) => layer.tileProvider.dispose()));
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final style = StyleController.maybeOf(context);
-    if (!identical(style, _style) || !_same(widget.layer, _shown)) {
+    if (!identical(style, _style) || !sameStyleLayers(widget.layer, _shown)) {
       _shown = widget.layer;
       final layers = _styleLayers(widget.layer, '$_id-${_generation++}');
       _apply(style, layers ?? const []);
@@ -272,48 +308,15 @@ class _MapLibreStyleLayersState extends State<MapLibreStyleLayers> {
     return const SizedBox.shrink();
   }
 
-  /// Whether [a] and [b] draw the same, so that the style keeps its layers.
-  static bool _same(Widget a, Widget? b) => switch ((a, b)) {
-    _ when identical(a, b) => true,
-    (final fm.TileLayer a, final fm.TileLayer b) =>
-      a.urlTemplate == b.urlTemplate &&
-          a.tileProvider == b.tileProvider &&
-          listEquals(a.subdomains, b.subdomains) &&
-          mapEquals(a.additionalOptions, b.additionalOptions) &&
-          a.minZoom == b.minZoom &&
-          a.maxZoom == b.maxZoom &&
-          a.minNativeZoom == b.minNativeZoom &&
-          a.maxNativeZoom == b.maxNativeZoom &&
-          a.tms == b.tms &&
-          a.tileBounds == b.tileBounds,
-    (
-      fm.OverlayImageLayer(overlayImages: final a),
-      fm.OverlayImageLayer(overlayImages: final b),
-    ) =>
-      a.length == b.length &&
-          [
-            for (var i = 0; i < a.length; i++)
-              a[i].imageProvider == b[i].imageProvider &&
-                  a[i].opacity == b[i].opacity &&
-                  _sameCorners(_corners(a[i]), _corners(b[i])),
-          ].every((same) => same),
-    _ => false,
-  };
-
-  static bool _sameCorners(LngLatQuad a, LngLatQuad b) =>
-      a.topLeft == b.topLeft &&
-      a.topRight == b.topRight &&
-      a.bottomRight == b.bottomRight &&
-      a.bottomLeft == b.bottomLeft;
-
   void _apply(StyleController? style, List<_StyleLayer> layers) {
     final old = _style;
     final oldLayers = _layers;
     _style = style;
     _layers = layers;
-    // Adding and removing take effect in order, so that a new style layer
-    // never shares an id with an old one.
-    unawaited(() async {
+    // Each change waits for the one before, so that layers are added and
+    // removed in order and a new style layer never shares an id with an old
+    // one.
+    _changes = _changes.then((_) async {
       for (final layer in oldLayers) {
         _tileLayers.remove(layer.source.id);
         if (old == null) continue;
@@ -326,10 +329,24 @@ class _MapLibreStyleLayersState extends State<MapLibreStyleLayers> {
       }
       if (style == null) return;
       for (final layer in layers) {
-        await style.sources.add(layer.source);
-        await style.layers.add(layer.layer('${layer.source.id}-layer'));
+        if (layer.tiles case final tiles?) _tileLayers[layer.source.id] = tiles;
       }
-    }());
+      try {
+        for (final layer in layers) {
+          await style.sources.add(layer.source);
+          await style.layers.add(layer.layer('${layer.source.id}-layer'));
+        }
+      } on Object catch (error, stack) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'flutter_map_maplibre',
+            context: ErrorDescription('while adding the layers of $widget'),
+          ),
+        );
+      }
+    });
   }
 }
 
@@ -339,3 +356,52 @@ List<Source>? styleSourcesOf(Widget layer, String id) => [
   for (final layer in _styleLayers(layer, id) ?? const <_StyleLayer>[])
     layer.source,
 ];
+
+/// Whether [a] and [b] draw the same, so that the style keeps its layers.
+@visibleForTesting
+bool sameStyleLayers(Widget a, Widget? b) => switch ((a, b)) {
+  _ when identical(a, b) => true,
+  (final fm.TileLayer a, final fm.TileLayer b) =>
+    a.urlTemplate == b.urlTemplate &&
+        // TileLayer builds a new NetworkTileProvider when it gets none.
+        (identical(a.tileProvider, b.tileProvider) ||
+            a.tileProvider.runtimeType == fm.NetworkTileProvider &&
+                b.tileProvider.runtimeType == fm.NetworkTileProvider) &&
+        listEquals(a.subdomains, b.subdomains) &&
+        mapEquals(a.additionalOptions, b.additionalOptions) &&
+        a.minZoom == b.minZoom &&
+        a.maxZoom == b.maxZoom &&
+        a.minNativeZoom == b.minNativeZoom &&
+        a.maxNativeZoom == b.maxNativeZoom &&
+        a.tms == b.tms &&
+        a.tileBounds == b.tileBounds &&
+        a.fallbackUrl == b.fallbackUrl &&
+        _wmsUrl(a) == _wmsUrl(b) &&
+        a.zoomOffset == b.zoomOffset &&
+        a.zoomReverse == b.zoomReverse &&
+        a.tileDimension == b.tileDimension &&
+        a.resolvedRetinaMode == b.resolvedRetinaMode &&
+        mapEquals(a.tileProvider.headers, b.tileProvider.headers),
+  (
+    fm.OverlayImageLayer(overlayImages: final a),
+    fm.OverlayImageLayer(overlayImages: final b),
+  ) =>
+    a.length == b.length &&
+        [
+          for (var i = 0; i < a.length; i++)
+            a[i].imageProvider == b[i].imageProvider &&
+                a[i].opacity == b[i].opacity &&
+                _sameCorners(_corners(a[i]), _corners(b[i])),
+        ].every((same) => same),
+  _ => false,
+};
+
+/// A tile URL of the WMS options of [layer], which have no equality.
+String? _wmsUrl(fm.TileLayer layer) =>
+    layer.wmsOptions?.getUrl(const fm.TileCoordinates(0, 0, 0), 256, false);
+
+bool _sameCorners(LngLatQuad a, LngLatQuad b) =>
+    a.topLeft == b.topLeft &&
+    a.topRight == b.topRight &&
+    a.bottomRight == b.bottomRight &&
+    a.bottomLeft == b.bottomLeft;

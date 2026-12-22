@@ -100,6 +100,20 @@ void main() {
     expect(find.byKey(const ValueKey('marker')), findsOneWidget);
     final child = tester.widget<MapChild>(find.byType(MapChild));
     expect(child.layers.single, isA<PolylineLayer>());
+    // A moving camera doesn't convert the shapes again.
+    platform.lastState!.showCamera(
+      const CameraPosition(
+        center: Geographic(lon: 3, lat: 1),
+        zoom: 6,
+        bearing: 0,
+        pitch: 0,
+      ),
+    );
+    await tester.pump();
+    expect(
+      tester.widget<MapChild>(find.byType(MapChild)).layers,
+      same(child.layers),
+    );
   });
 
   testWidgets('draws the layer at the camera of the frame on screen', (
