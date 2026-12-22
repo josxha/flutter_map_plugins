@@ -530,5 +530,41 @@ void main() {
       );
       expect(offstage.offstage, isTrue);
     });
+
+    testWidgets('keeps the layers when the ground changes', (tester) async {
+      await pumpAdapter(tester);
+      final state = platform.lastState!..showCamera(camera);
+      await tester.pump();
+      final probe = find.byType(_Probe, skipOffstage: false);
+      final element = tester.element(probe);
+      final perspective = Homography.fromPoints(
+        const [Offset.zero, Offset(800, 0), Offset(800, 600), Offset(0, 600)],
+        const [
+          Offset(250, 120),
+          Offset(600, 160),
+          Offset(780, 580),
+          Offset(20, 540),
+        ],
+      )!;
+      for (final (i, drawGround) in <Offset Function(Offset)>[
+        (o) => perspective.apply(o)!,
+        (o) => o + Offset(0, (o.dx - 400) * (o.dx - 400) / 1000),
+        (o) => o,
+      ].indexed) {
+        // A camera change makes the adapter look at the ground again.
+        state
+          ..drawGround = drawGround
+          ..showCamera(
+            CameraPosition(
+              center: camera.center,
+              zoom: camera.zoom + i + 1,
+              bearing: camera.bearing,
+              pitch: camera.pitch,
+            ),
+          );
+        await tester.pump();
+        expect(tester.element(probe), same(element));
+      }
+    });
   });
 }

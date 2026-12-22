@@ -104,29 +104,39 @@ class _FlutterMapAdapterState extends State<FlutterMapAdapter> {
           return MapLibreStyleLayers(widget.child);
         }
 
-        return switch (_ground(controller, fmCamera)) {
+        // One widget structure for every kind of ground, so the layers keep
+        // their state when the ground changes.
+        final ground = _ground(controller, fmCamera);
+        final (layerCamera, transform) = switch (ground) {
           // flutter_map draws the map as MapLibre does.
-          _Flat() => layers(fmCamera),
-          // Not flat Web Mercator, such as a globe or terrain, which
-          // flutter_map can't draw. The layers keep their state.
-          _Curved() => Offstage(child: layers(fmCamera)),
-          _Tilted(:final camera, :final toScreen) => ClipRect(
-            child: OverflowBox(
-              alignment: Alignment.topLeft,
-              minWidth: 0,
-              minHeight: 0,
-              maxWidth: double.infinity,
-              maxHeight: double.infinity,
-              child: Transform(
-                transform: toScreen.toMatrix4(),
-                child: SizedBox.fromSize(
-                  size: camera.nonRotatedSize,
-                  child: layers(camera),
+          _Flat() || _Curved() => (fmCamera, Matrix4.identity()),
+          // flutter_map draws the plane and the transform moves it.
+          _Tilted(:final camera, :final toScreen) => (
+            camera,
+            toScreen.toMatrix4(),
+          ),
+        };
+        return ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: 0,
+            minHeight: 0,
+            maxWidth: double.infinity,
+            maxHeight: double.infinity,
+            child: Transform(
+              transform: transform,
+              child: SizedBox.fromSize(
+                size: layerCamera.nonRotatedSize,
+                // Not flat Web Mercator, such as a globe or terrain, which
+                // flutter_map can't draw.
+                child: Offstage(
+                  offstage: ground is _Curved,
+                  child: layers(layerCamera),
                 ),
               ),
             ),
           ),
-        };
+        );
       },
     );
   }

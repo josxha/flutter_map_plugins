@@ -42,7 +42,7 @@ dependencies:
 ```
 
 2. Follow the platform specific
-   [setup steps](https://maplibre.org/flutter-maplibre/getting-started/setup/)
+   [setup steps](https://maplibre.org/flutter-maplibre/docs/getting-started/platforms/)
    for the `maplibre` package.
 
 3. Import the packages:
