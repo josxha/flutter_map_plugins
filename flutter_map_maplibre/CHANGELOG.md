@@ -1,3 +1,27 @@
+## 0.2.0
+
+- Update `maplibre` to `^0.5.0` and `flutter_map` to `^8.4.0`.
+- `MapLibreLayer` draws the map flat, also when its style asks for a globe or
+  terrain.
+- `FlutterMapAdapter` lets MapLibre draw the tile, overlay image, polyline,
+  polygon, circle and marker layers of `flutter_map`, so they follow a pitched
+  map, 3D terrain and a globe. Call `registerTileProviders()` in `main` for a
+  `TileLayer` that MapLibre can't load from its URL template, such as one with
+  another tile provider, WMS, a zoom offset, `zoomReverse`, a `fallbackUrl`
+  or headers. Other layers lie on the ground of a pitched or rolled map, and
+  hide on a globe or terrain.
+- Breaking: in a `FlutterMapAdapter`, polylines, polygons and circles no
+  longer report taps to their `hitNotifier` and lose gradient colors and
+  polygon labels, since MapLibre draws them. Use `MapLibreMap.onClick` or
+  `MapController.queryRenderedFeatures` for taps.
+- Breaking: `MapLibreLayer` drops `onContextLost`, `onContextRestored` and
+  `onProjectionChanged`, which `maplibre` 0.5 removed, and gains
+  `resolveStyleImage`.
+- `MapLibreLayer` passes on the `MapOptions` that make sense under
+  `flutter_map`: `styleTransitionCurve`, `tiles`, `maxFrameRate`, `loadColor`,
+  `localIdeographs`, `fallbackFonts`, `systemFonts`, `textLanguage` and
+  `globalState`.
+
 ## 0.1.0
 
 - Update `maplibre` to `^0.4.0`.

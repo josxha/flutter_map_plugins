@@ -93,6 +93,9 @@ jobs:
         run: flutter pub get
       - name: Install pana
         run: dart pub global activate pana
+      # pana converts the screenshots of the pubspecs to WebP.
+      - name: Install WebP tools
+        run: sudo apt-get update && sudo apt-get install -y webp
       - name: Check package score for all
         run: |
           cd flutter_map_cache

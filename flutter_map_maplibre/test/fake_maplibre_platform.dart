@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_map_maplibre/src/extensions.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 // The inherited model that provides MapController.of and CameraPosition.of
 // to the children of a MapLibreMap.
@@ -25,6 +26,10 @@ class FakeMapLibreMapState extends MapLibreMapState {
   /// All recorded [moveCamera] calls.
   final List<MoveCameraCall> moveCameraCalls = [];
 
+  /// The map has no style.
+  @override
+  StyleController? get style => null;
+
   @override
   void initState() {
     super.initState();
@@ -49,8 +54,16 @@ class FakeMapLibreMapState extends MapLibreMapState {
   Widget build(BuildContext context) => MapLibreInheritedModel(
     mapController: this,
     cameraPosition: shownCamera,
-    child: Stack(children: widget.children),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        _constraints = constraints;
+        return Stack(children: widget.children);
+      },
+    ),
   );
+
+  /// The constraints of the map, which its screen locations depend on.
+  BoxConstraints _constraints = const BoxConstraints();
 
   /// Show a map frame with [camera].
   void showCamera(CameraPosition camera) =>
@@ -64,6 +77,21 @@ class FakeMapLibreMapState extends MapLibreMapState {
       zoom: position.zoom,
       bearing: position.bearing,
     ));
+  }
+
+  /// How the fake map draws its ground, given where a flat Web Mercator map
+  /// of [shownCamera] draws a point. Flat by default.
+  Offset Function(Offset flat)? drawGround;
+
+  @override
+  List<Offset> toScreenLocations(List<Geographic> lngLats) {
+    final flat = shownCamera.toFlutterMapCamera(_constraints);
+    return [
+      for (final lngLat in lngLats)
+        (drawGround ?? (offset) => offset)(
+          flat.latLngToScreenOffset(lngLat.toLatLng()),
+        ),
+    ];
   }
 
   @override

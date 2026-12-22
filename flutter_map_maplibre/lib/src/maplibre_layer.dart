@@ -12,7 +12,9 @@ import 'package:maplibre/maplibre.dart';
 /// The camera of the [MapLibreMap] follows the camera of the surrounding
 /// [fm.FlutterMap], and all gestures are handled by `flutter_map`. Therefore
 /// the camera pitch (tilt), the gesture options and the initial camera of
-/// [MapOptions] are not configurable.
+/// [MapOptions] are not configurable. The map is drawn flat in the Web
+/// Mercator projection of `flutter_map`, without the globe or the terrain
+/// that its style may ask for.
 ///
 /// The MapLibre map renders on its own thread, so on all platforms except web
 /// the map image trails the `flutter_map` camera by a frame or two while it
@@ -29,6 +31,15 @@ class MapLibreLayer extends StatefulWidget {
     this.minZoom = 0,
     this.maxZoom = 22,
     this.maxBounds,
+    this.styleTransitionCurve = const Cubic(0.65, 0, 0.35, 1),
+    this.tiles = const TileLoading(),
+    this.maxFrameRate,
+    this.loadColor,
+    this.localIdeographs = true,
+    this.fallbackFonts = const [],
+    this.systemFonts = true,
+    this.textLanguage,
+    this.globalState = const {},
     this.layers = const [],
     this.children = const [],
     this.paused = false,
@@ -49,6 +60,7 @@ class MapLibreLayer extends StatefulWidget {
     this.onIdle,
     this.onError,
     this.onStyleImageMissing,
+    this.resolveStyleImage,
     this.onLoadingStarted,
     this.onLoadingFinished,
     this.onSourceChanged,
@@ -59,9 +71,6 @@ class MapLibreLayer extends StatefulWidget {
     this.onSprite,
     this.onRenderingChanged,
     this.onResize,
-    this.onContextLost,
-    this.onContextRestored,
-    this.onProjectionChanged,
     super.key,
   });
 
@@ -87,6 +96,40 @@ class MapLibreLayer extends StatefulWidget {
 
   /// The bounds the camera is restricted to, see [MapOptions.maxBounds].
   final GeoBox? maxBounds;
+
+  /// The progress over time of the style's transitions, see
+  /// [MapOptions.styleTransitionCurve].
+  final Cubic styleTransitionCurve;
+
+  /// Which tiles the map loads and keeps in memory, see [MapOptions.tiles].
+  final TileLoading tiles;
+
+  /// The most frames per second that the map renders, see
+  /// [MapOptions.maxFrameRate].
+  final int? maxFrameRate;
+
+  /// The color that the map shows until it has drawn its first frame, see
+  /// [MapOptions.loadColor].
+  final Color? loadColor;
+
+  /// Whether local fonts draw CJK ideographs, kana and Hangul, see
+  /// [MapOptions.localIdeographs].
+  final bool localIdeographs;
+
+  /// Font files for the text that the style's glyphs can't draw, see
+  /// [MapOptions.fallbackFonts].
+  final List<FontFace> fallbackFonts;
+
+  /// Whether the map draws with the device's fonts what the style's glyphs
+  /// and the [fallbackFonts] don't, see [MapOptions.systemFonts].
+  final bool systemFonts;
+
+  /// The language of the map's labels, see [MapOptions.textLanguage].
+  final Locale? textLanguage;
+
+  /// Values of the style's global state by name, see
+  /// [MapOptions.globalState].
+  final Map<String, Object?> globalState;
 
   /// The [MapLibreMap.layers] list.
   final List<Layer> layers;
@@ -151,6 +194,9 @@ class MapLibreLayer extends StatefulWidget {
   /// The [MapLibreMap.onStyleImageMissing] callback.
   final MapEventCallback<MapEventStyleImageMissing>? onStyleImageMissing;
 
+  /// The [MapLibreMap.resolveStyleImage] callback.
+  final StyleImageResolver? resolveStyleImage;
+
   /// The [MapLibreMap.onLoadingStarted] callback.
   final MapEventCallback<MapEventLoadingStarted>? onLoadingStarted;
 
@@ -181,20 +227,19 @@ class MapLibreLayer extends StatefulWidget {
   /// The [MapLibreMap.onResize] callback.
   final MapEventCallback<MapEventResize>? onResize;
 
-  /// The [MapLibreMap.onContextLost] callback.
-  final MapEventCallback<MapEventContextLost>? onContextLost;
-
-  /// The [MapLibreMap.onContextRestored] callback.
-  final MapEventCallback<MapEventContextRestored>? onContextRestored;
-
-  /// The [MapLibreMap.onProjectionChanged] callback.
-  final MapEventCallback<MapEventProjectionChanged>? onProjectionChanged;
-
   @override
   State<MapLibreLayer> createState() => _MapLibreLayerState();
 }
 
 class _MapLibreLayerState extends State<MapLibreLayer> {
+  /// Keeps the map flat, as `flutter_map` draws its layers.
+  void _onStyleLoaded(StyleController style) {
+    style
+      ..setProjection(const .literal(.mercator))
+      ..setTerrain(null);
+    widget.onStyleLoaded?.call(style);
+  }
+
   @override
   Widget build(BuildContext context) {
     // The map shows the flutter_map camera of this build: on web in the
@@ -205,15 +250,24 @@ class _MapLibreLayerState extends State<MapLibreLayer> {
         style: widget.style,
         minZoom: widget.minZoom,
         maxZoom: widget.maxZoom,
-        maxPitch: 0,
+        maxPitch: const .fixed(0),
         maxBounds: widget.maxBounds,
         gestures: const MapGestures.none(),
+        styleTransitionCurve: widget.styleTransitionCurve,
+        tiles: widget.tiles,
+        maxFrameRate: widget.maxFrameRate,
+        loadColor: widget.loadColor,
+        localIdeographs: widget.localIdeographs,
+        fallbackFonts: widget.fallbackFonts,
+        systemFonts: widget.systemFonts,
+        textLanguage: widget.textLanguage,
+        globalState: widget.globalState,
       ),
       gestureRecognizers: const {},
       layers: widget.layers,
       paused: widget.paused,
       onMapCreated: widget.onMapCreated,
-      onStyleLoaded: widget.onStyleLoaded,
+      onStyleLoaded: _onStyleLoaded,
       onClick: widget.onClick,
       onDoubleClick: widget.onDoubleClick,
       onSecondaryClick: widget.onSecondaryClick,
@@ -229,6 +283,7 @@ class _MapLibreLayerState extends State<MapLibreLayer> {
       onIdle: widget.onIdle,
       onError: widget.onError,
       onStyleImageMissing: widget.onStyleImageMissing,
+      resolveStyleImage: widget.resolveStyleImage,
       onLoadingStarted: widget.onLoadingStarted,
       onLoadingFinished: widget.onLoadingFinished,
       onSourceChanged: widget.onSourceChanged,
@@ -239,9 +294,6 @@ class _MapLibreLayerState extends State<MapLibreLayer> {
       onSprite: widget.onSprite,
       onRenderingChanged: widget.onRenderingChanged,
       onResize: widget.onResize,
-      onContextLost: widget.onContextLost,
-      onContextRestored: widget.onContextRestored,
-      onProjectionChanged: widget.onProjectionChanged,
       children: widget.children,
     );
   }

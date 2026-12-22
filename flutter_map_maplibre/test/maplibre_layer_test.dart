@@ -53,9 +53,54 @@ void main() {
   testWidgets('disables tilting and gestures', (tester) async {
     await pumpLayer(tester);
     final options = platform.lastState!.widget.options;
-    expect(options.maxPitch, 0);
+    expect(options.maxPitch, const ml.PitchLimit.fixed(0));
     expect(options.gestures, const ml.MapGestures.none());
     expect(platform.lastState!.widget.gestureRecognizers, isEmpty);
+  });
+
+  testWidgets('uses the defaults of MapOptions', (tester) async {
+    await pumpLayer(tester);
+    final options = platform.lastState!.widget.options;
+    const defaults = ml.MapOptions();
+    expect(options.styleTransitionCurve, defaults.styleTransitionCurve);
+    expect(options.tiles, defaults.tiles);
+    expect(options.maxFrameRate, defaults.maxFrameRate);
+    expect(options.loadColor, defaults.loadColor);
+    expect(options.localIdeographs, defaults.localIdeographs);
+    expect(options.fallbackFonts, defaults.fallbackFonts);
+    expect(options.systemFonts, defaults.systemFonts);
+    expect(options.textLanguage, defaults.textLanguage);
+    expect(options.globalState, defaults.globalState);
+  });
+
+  testWidgets('passes the map options', (tester) async {
+    const curve = Cubic(0.1, 0.2, 0.3, 0.4);
+    const tiles = ml.TileLoading(prefetchZoomDelta: 2);
+    const font = ml.FontFace(url: 'https://example.com/font.ttf');
+    await pumpLayer(
+      tester,
+      layer: const MapLibreLayer(
+        styleTransitionCurve: curve,
+        tiles: tiles,
+        maxFrameRate: 30,
+        loadColor: Color(0xFF000000),
+        localIdeographs: false,
+        fallbackFonts: [font],
+        systemFonts: false,
+        textLanguage: Locale('sr'),
+        globalState: {'units': 'metric'},
+      ),
+    );
+    final options = platform.lastState!.widget.options;
+    expect(options.styleTransitionCurve, curve);
+    expect(options.tiles, tiles);
+    expect(options.maxFrameRate, 30);
+    expect(options.loadColor, const Color(0xFF000000));
+    expect(options.localIdeographs, isFalse);
+    expect(options.fallbackFonts, [font]);
+    expect(options.systemFonts, isFalse);
+    expect(options.textLanguage, const Locale('sr'));
+    expect(options.globalState, const {'units': 'metric'});
   });
 
   testWidgets('the map shows the flutter_map camera from the start', (
@@ -130,6 +175,7 @@ void main() {
       message: 'test error',
     );
     const styleImageMissing = ml.MapEventStyleImageMissing(id: 'missing');
+    void resolveStyleImage(ml.StyleController style, String id) {}
     const loadingStarted = ml.MapEventLoadingStarted();
     const loadingFinished = ml.MapEventLoadingFinished();
     const sourceChanged = ml.MapEventSourceChanged(sourceId: 'source');
@@ -140,7 +186,6 @@ void main() {
       x: 2,
       y: 3,
       overscaledZ: 1,
-      wrap: 0,
     );
     const renderFrame = ml.MapEventRenderFrame(fullyRendered: true);
     const renderMap = ml.MapEventRenderMap(fullyRendered: true);
@@ -157,11 +202,6 @@ void main() {
     );
     const renderingChanged = ml.MapEventRenderingChanged(paused: true);
     const resize = ml.MapEventResize(size: Size(800, 600));
-    const contextLost = ml.MapEventContextLost();
-    const contextRestored = ml.MapEventContextRestored();
-    const projectionChanged = ml.MapEventProjectionChanged(
-      projection: ml.MapProjection.mercator,
-    );
 
     await pumpLayer(
       tester,
@@ -188,6 +228,7 @@ void main() {
         onIdle: record,
         onError: record,
         onStyleImageMissing: record,
+        resolveStyleImage: resolveStyleImage,
         onLoadingStarted: record,
         onLoadingFinished: record,
         onSourceChanged: record,
@@ -198,9 +239,6 @@ void main() {
         onSprite: record,
         onRenderingChanged: record,
         onResize: record,
-        onContextLost: record,
-        onContextRestored: record,
-        onProjectionChanged: record,
         children: const [SizedBox(key: childKey)],
       ),
     );
@@ -218,7 +256,16 @@ void main() {
     expect(widget.paused, isTrue);
     expect(find.byKey(childKey), findsOneWidget);
     expect(createdController, same(platform.lastState));
-    expect(widget.onStyleLoaded, isNotNull);
+    expect(widget.resolveStyleImage, resolveStyleImage);
+    final style = _RecordingStyle();
+    ml.StyleController? loadedStyle;
+    await pumpLayer(
+      tester,
+      layer: MapLibreLayer(onStyleLoaded: (style) => loadedStyle = style),
+    );
+    platform.lastState!.widget.onStyleLoaded!(style);
+    expect(style.calls, ['setProjection(mercator)', 'setTerrain(null)']);
+    expect(loadedStyle, same(style));
 
     widget.onClick!(click);
     await widget.onDoubleClick!(doubleClick);
@@ -245,9 +292,6 @@ void main() {
     widget.onSprite!(sprite);
     widget.onRenderingChanged!(renderingChanged);
     widget.onResize!(resize);
-    widget.onContextLost!(contextLost);
-    widget.onContextRestored!(contextRestored);
-    widget.onProjectionChanged!(projectionChanged);
 
     final expectedEvents = [
       click,
@@ -275,9 +319,6 @@ void main() {
       sprite,
       renderingChanged,
       resize,
-      contextLost,
-      contextRestored,
-      projectionChanged,
     ];
     expect(events, hasLength(expectedEvents.length));
     for (var i = 0; i < expectedEvents.length; i++) {
@@ -304,6 +345,7 @@ void main() {
       widget.onIdle,
       widget.onError,
       widget.onStyleImageMissing,
+      widget.resolveStyleImage,
       widget.onLoadingStarted,
       widget.onLoadingFinished,
       widget.onSourceChanged,
@@ -314,9 +356,6 @@ void main() {
       widget.onSprite,
       widget.onRenderingChanged,
       widget.onResize,
-      widget.onContextLost,
-      widget.onContextRestored,
-      widget.onProjectionChanged,
     ], everyElement(isNull));
   });
 
@@ -335,4 +374,20 @@ void main() {
     // controller.
     expect(platform.lastState!.moveCameraCalls, isEmpty);
   });
+}
+
+/// A [ml.StyleController] that records the calls that keep a map flat.
+class _RecordingStyle implements ml.StyleController {
+  final calls = <String>[];
+
+  @override
+  void setProjection(ml.Expression<ml.MapProjection> projection) =>
+      calls.add('setProjection(${projection.toJson()})');
+
+  @override
+  void setTerrain(ml.StyleTerrain? terrain) =>
+      calls.add('setTerrain($terrain)');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
