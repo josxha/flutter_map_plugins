@@ -261,9 +261,10 @@ on terrain.
   (`hitNotifier`) of polylines, polygons and circles, gradient colors, polygon
   labels, `strokeCap` and `strokeJoin` (dotted lines get square dots), and
   `tileBuilder` and `tileDisplay` of a `TileLayer`, and the HTTP client of a
-  `NetworkTileProvider` that MapLibre loads itself. Dashes of a line sized in
-  meters scale with its width. Layers that change on every frame cost more,
-  because MapLibre loads their data again.
+  `NetworkTileProvider` that MapLibre loads itself (to keep the client, pass
+  a subclass of `NetworkTileProvider` and call `registerTileProviders()`).
+  Dashes of a line sized in meters scale with its width. Layers that change on
+  every frame cost more, because MapLibre loads their data again.
 - `MapLibreLayer` works with the default `Epsg3857` coordinate reference
   system of `FlutterMap` only, because MapLibre uses Web Mercator.
 - Platform support is the same as the
