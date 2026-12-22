@@ -24,10 +24,11 @@ engine written in Rust.
 |---|---|
 | ![A vector map of Vienna in flutter_map with the Ringstraße, parks, metro stations and landmarks](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/maplibre_layer.jpg) | ![Broadway, Bryant Park, metro stations and landmarks of Midtown Manhattan on a pitched map with 3D buildings](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/3d_buildings.jpg) |
 | **`FlutterMapAdapter` on 3D terrain** | **`FlutterMapAdapter` on a globe** |
-| ![Satellite tiles of a flutter_map TileLayer, the Pasterze glacier, a hiking trail, huts and summits on 3D terrain around the Großglockner](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/terrain.jpg) | ![The EU member states, their capitals and flights from Frankfurt on a globe](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/globe.jpg) |
+| ![The Pasterze glacier, a hiking trail, huts and summits from flutter_map layers on 3D terrain around the Großglockner](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/terrain.jpg) | ![The EU member states, their capitals and flights from Frankfurt on a globe](https://raw.githubusercontent.com/josxha/flutter_map_plugins/main/flutter_map_maplibre/screenshots/globe.jpg) |
 
-The data shown is real: OpenStreetMap data from OpenFreeMap tiles, imagery
-from Mapterhorn and countries and capitals from Natural Earth.
+The data shown is real: OpenStreetMap data from OpenFreeMap tiles, satellite
+imagery from VersaTiles, elevation from Mapterhorn and countries and capitals
+from Natural Earth.
 
 ## Getting started
 

@@ -41,7 +41,8 @@ WidgetLayer? mapLibreWidgetLayer(Widget layer, double zoom) {
             }(),
             null => Size(marker.width, marker.height),
           },
-          alignment: marker.alignment ?? layer.alignment,
+          // flutter_map aligns the point to the marker the other way round.
+          alignment: -(marker.alignment ?? layer.alignment),
           // A flutter_map marker that doesn't counter-rotate turns with the
           // map.
           rotate: !(marker.rotate ?? layer.rotate),

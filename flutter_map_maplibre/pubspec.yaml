@@ -10,7 +10,7 @@ screenshots:
     path: screenshots/maplibre_layer.jpg
   - description: FlutterMapAdapter puts flutter_map layers on a pitched map of Manhattan with 3D buildings.
     path: screenshots/3d_buildings.jpg
-  - description: FlutterMapAdapter drapes a flutter_map TileLayer, a glacier, a trail and huts on 3D terrain.
+  - description: FlutterMapAdapter drapes a glacier, a trail and huts on 3D terrain.
     path: screenshots/terrain.jpg
   - description: FlutterMapAdapter draws flutter_map polygons, polylines and markers on a globe.
     path: screenshots/globe.jpg

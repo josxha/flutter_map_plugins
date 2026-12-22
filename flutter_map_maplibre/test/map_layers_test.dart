@@ -160,7 +160,8 @@ void main() {
       expect(a.size, const Size(20, 40));
       expect(a.alignment, Alignment.center);
       expect(a.rotate, isFalse);
-      expect(b.alignment, Alignment.topCenter);
+      // A flutter_map marker aligned to the top center stands on its point.
+      expect(b.alignment, Alignment.bottomCenter);
       expect(b.rotate, isTrue);
       expect(a.flat, isFalse);
     });
